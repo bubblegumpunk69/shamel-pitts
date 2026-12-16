@@ -134,6 +134,26 @@ window.emblems = async () => {
     return d;
   };
 
+  // TRIBE's two printings. A change runs across the crowd one body after another; mixed by eye (OKLab), so it never muddies.
+  const linear = c => c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4, encoded = c => c <= .0031308 ? c * 12.92 : 1.055 * c ** (1 / 2.4) - .055;
+  const lab = hex => {
+    const [r, g, b] = [1, 3, 5].map(i => linear(parseInt(hex.slice(i, i + 2), 16) / 255));
+    const l = Math.cbrt(.4122214708 * r + .5363325363 * g + .0514459929 * b), m = Math.cbrt(.2119034982 * r + .6806995451 * g + .1073969566 * b), s = Math.cbrt(.0883024619 * r + .2817188376 * g + .6299787005 * b);
+    return [.2104542553 * l + .793617785 * m - .0040720468 * s, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s, .0259040371 * l + .7827717662 * m - .808675766 * s];
+  };
+  const between = (a, b, k) => {
+    if (k <= 0) return a; if (k >= 1) return b;
+    const x = lab(a), y = lab(b), [L, A, B] = x.map((v, i) => v + (y[i] - v) * k);
+    const l = (L + .3963377774 * A + .2158037573 * B) ** 3, m = (L - .1055613458 * A - .0638541728 * B) ** 3, s = (L - .0894841775 * A - 1.291485548 * B) ** 3;
+    return `rgb(${[4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s]
+      .map(c => Math.round(255 * Math.min(1, Math.max(0, encoded(c))))).join(',')})`;
+  };
+  const YELLOW = '#f4cf4a', JADE = '#1fa47a', ROSE = '#f590c4', TURN = 7;          // seconds each printing holds, its change included
+  const washed = t => {                                                           // 0: first printing, 1: second
+    const q = ((t / TURN) % 2 + 2) % 2, ease = v => v * v * (3 - 2 * v), f = .42;
+    return q < 1 - f ? 0 : q < 1 ? ease((q - 1 + f) / f) : q < 2 - f ? 1 : 1 - ease((q - 2 + f) / f);
+  };
+
   const dance = window.improvise(frames - 1, 48, true), start = dance.begin(48);
   const RED = '#cf2f1f', PINK = '#f6a8bc', BLACK = '#000000', WHITE = '#ffffff', SKY = '#a3c6e0';
   // a body set down: centre of the figure's ground (46, 65) at x, y
@@ -210,7 +230,8 @@ window.emblems = async () => {
       const s = stage.narrow ? Math.min(w / 112, top / 156) : Math.min(h / 122, (w - 500) / 92);
       const cx = stage.narrow ? w / 2 : w - 54 * s, cy = stage.narrow ? top / 2 - 6 * s : 12 + 78 * s;
       for (let row = 0; row < 3; row++) for (let i = 0; i < 4; i++) {
-        pen.fillStyle = [ink, SKY, RED][(i + row * 2) % 3];
+        const c = (i + row * 2) % 3;
+        pen.fillStyle = between([ink, SKY, RED][c], [YELLOW, JADE, ROSE][c], washed(t - (i + row * .5) * .32));
         pen.fill(body(at((row * 4 + i) * .07), place(s, cx + (i - 1.5 + (row - 1) * .34) * 17 * s, cy + (row - 1) * 29 * s)), 'evenodd');
       }
     },

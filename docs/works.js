@@ -200,10 +200,9 @@
   // can anything under the finger still scroll that way? if so it keeps the gesture
   const scrolls = (from, down, by) => {
     for (let e = from; e; e = e.parentElement) {
-      const style = getComputedStyle(e), page = e === document.scrollingElement;
-      if (!page && !/auto|scroll/.test(down ? style.overflowY : style.overflowX)) continue;
+      if (!/auto|scroll/.test(getComputedStyle(e)[down ? 'overflowY' : 'overflowX'])) continue;
       const size = down ? e.scrollHeight - e.clientHeight : e.scrollWidth - e.clientWidth, at = down ? e.scrollTop : e.scrollLeft;
-      if (size > 1 && (by < 0 ? at < size - 1 : at > 1)) return true;
+      if (size > 8 && (by < 0 ? at < size - 1 : at > 1)) return true;
     }
     return false;
   };
@@ -243,30 +242,31 @@
     if (!drag?.axis || !open) { drag = null; return; }
     const dx = e.changedTouches[0].clientX - drag.x, dy = e.changedTouches[0].clientY - drag.y;
     const [far, across] = drag.axis === 'y' ? [dy, dx] : [dx, dy];
-    const meant = Math.abs(far) > Math.abs(across) * 1.3 && (Math.abs(far) > 56 || (Math.abs(far) > 28 && e.timeStamp - drag.at < 250));
+    const meant = Math.abs(far) > Math.abs(across) * 1.1 && (Math.abs(far) > 30 || (Math.abs(far) > 14 && e.timeStamp - drag.at < 300));
     const axis = drag.axis;
     drag = null;
     if (meant) (axis === 'y' ? upward : sideways)(far < 0 ? 1 : -1);
   }, { passive: true });
   addEventListener('touchcancel', () => drag = null, { passive: true });
 
-  // two fingers on a trackpad do what one does on a phone. One swipe is one step: the coasting that follows is ignored
-  // until it stops, or until a new push is plainly stronger than the tail of the last.
-  let sum = [0, 0], held = false, heard = 0, fired = 0, before = 0;
+  // two fingers on a trackpad do what one does on a phone, and a light touch is enough. One swipe is one step: the
+  // coasting that follows only fades, so a fresh push is one that climbs clear of it, turns back, or comes after a pause.
+  let sum = [0, 0], held = false, heard = 0, fired = 0, low = 0, way = 0;
   addEventListener('wheel', e => {
-    if (!open || e.ctrlKey || e.target.closest('input')) return;                 // a pinch is for zooming
+    if (!open || e.ctrlKey || e.target.closest?.('input')) return;               // a pinch is for zooming
     const unit = e.deltaMode === 1 ? 16 : 1, dx = e.deltaX * unit, dy = e.deltaY * unit;
-    const down = Math.abs(dy) > Math.abs(dx), size = Math.max(Math.abs(dx), Math.abs(dy));
-    const fresh = e.timeStamp - heard > 180 || (held && e.timeStamp - fired > 450 && size > before * 2 + 12);
-    heard = e.timeStamp; before = size;
-    if (fresh) { sum = [0, 0]; held = false; }
-    if (scrolls(e.target, down, -(down ? dy : dx))) { held = true; fired = e.timeStamp; return; }
+    const down = Math.abs(dy) > Math.abs(dx), far = down ? dy : dx, size = Math.abs(far);
+    if (scrolls(e.target, down, -far)) { held = true; heard = fired = e.timeStamp; low = size; return; }
     if (e.cancelable) e.preventDefault();                                        // nor the browser's own Back
-    if (held) return;
+    const since = e.timeStamp - fired;
+    const again = held && since > 180 && size > 6 && (size > low * 1.8 + 4 || Math.sign(far) !== way);
+    if (e.timeStamp - heard > 110 || again) { sum = [0, 0]; held = false; }
+    heard = e.timeStamp;
+    if (held) { low = Math.min(low, size); return; }
     sum[0] += dx; sum[1] += dy;
-    const across = Math.abs(sum[0]), along = Math.abs(sum[1]);
-    if (Math.max(across, along) < 48 || Math.max(across, along) < Math.min(across, along) * 1.3) return;
-    held = true; fired = e.timeStamp;
+    const across = Math.abs(sum[0]), along = Math.abs(sum[1]), most = Math.max(across, along);
+    if (most < 16 || most < Math.min(across, along) * 1.15) return;
+    held = true; fired = e.timeStamp; low = size; way = Math.sign(far);
     if (along > across) upward(sum[1] > 0 ? 1 : -1); else sideways(sum[0] > 0 ? 1 : -1);
   }, { passive: false });
 
