@@ -64,8 +64,9 @@
     };
     const turn = by => {
       const to = Math.max(0, Math.min(pages.length - 1, at + by));
-      if (to === at) return;
+      if (to === at) return false;
       at = to; put(); knock(); paint();
+      return true;
     };
     const lay = () => {
       pager.hidden = false;
@@ -85,11 +86,6 @@
       at = Math.min(at, pages.length - 1);
       put();
     };
-    // the buttons stay where they are; a finger can also draw the next page across
-    const part = list.closest('.part');
-    let from = null;
-    part.addEventListener('pointerdown', e => { from = e.pointerType === 'mouse' ? null : e.clientX; });
-    part.addEventListener('pointerup', e => { if (from !== null && Math.abs(e.clientX - from) > 50) turn(e.clientX < from ? 1 : -1); from = null; });
     return { list, lay, turn };
   });
 
@@ -193,6 +189,60 @@
     if (e.key === 'Escape') { if (shown >= 0) glass(-1); else location.hash = ''; }
     else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.target.closest('video')) open?.turner?.turn(e.key === 'ArrowRight' ? 1 : -1);
   });
+
+  // ---------- a finger moves through the site: sideways through a room, up and down through the index
+  // can anything under the finger still scroll that way? if so it keeps the gesture
+  const scrolls = (from, down, by) => {
+    for (let e = from; e; e = e.parentElement) {
+      const style = getComputedStyle(e), page = e === document.scrollingElement;
+      if (!page && !/auto|scroll/.test(down ? style.overflowY : style.overflowX)) continue;
+      const size = down ? e.scrollHeight - e.clientHeight : e.scrollWidth - e.clientWidth, at = down ? e.scrollTop : e.scrollLeft;
+      if (size > 1 && (by < 0 ? at < size - 1 : at > 1)) return true;
+    }
+    return false;
+  };
+  // a finger moving left or up brings what comes next
+  const sideways = step => {
+    glass(-1);
+    if (open.turner?.turn(step)) return;
+    const { room, which } = open, last = parts(room).length - 1;
+    if (last < 0) return;
+    const to = Math.max(rest(room), Math.min(last, which + step));
+    if (to !== which) go(room, to);
+  };
+  const upward = step => {
+    const order = links.map(a => a.hash.slice(1));
+    const next = order[order.indexOf(open.room.id) + step];
+    if (next) location.replace(`#${next}`);
+  };
+  let drag = null;
+  addEventListener('touchstart', e => {
+    const { clientX: x, clientY: y } = e.touches[0];
+    // not two fingers, a zoomed page, the screen's edges (the phone's own Back), or a video being scrubbed
+    drag = e.touches.length === 1 && open && !(window.visualViewport?.scale > 1.01) && x > 24 && x < innerWidth - 24 && !e.target.closest('video, input')
+      ? { x, y, target: e.target, at: e.timeStamp, axis: null } : null;
+  }, { passive: true });
+  addEventListener('touchmove', e => {
+    if (!drag) return;
+    if (e.touches.length > 1) { drag = null; return; }
+    const dx = e.touches[0].clientX - drag.x, dy = e.touches[0].clientY - drag.y;
+    if (!drag.axis) {
+      if (!dx && !dy) return;
+      drag.axis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
+      if (scrolls(drag.target, drag.axis === 'y', drag.axis === 'y' ? dy : dx)) { drag = null; return; }
+    }
+    if (e.cancelable) e.preventDefault();
+  }, { passive: false });
+  addEventListener('touchend', e => {
+    if (!drag?.axis || !open) { drag = null; return; }
+    const dx = e.changedTouches[0].clientX - drag.x, dy = e.changedTouches[0].clientY - drag.y;
+    const [far, across] = drag.axis === 'y' ? [dy, dx] : [dx, dy];
+    const meant = Math.abs(far) > Math.abs(across) * 1.3 && (Math.abs(far) > 56 || (Math.abs(far) > 28 && e.timeStamp - drag.at < 250));
+    const axis = drag.axis;
+    drag = null;
+    if (meant) (axis === 'y' ? upward : sideways)(far < 0 ? 1 : -1);
+  }, { passive: true });
+  addEventListener('touchcancel', () => drag = null, { passive: true });
 
   // ---------- the figures, dancing in whichever room is open
   let paused = still.matches;
