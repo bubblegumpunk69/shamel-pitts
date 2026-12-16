@@ -594,6 +594,6 @@ body[data-artist=signal]:has(#artist:not([hidden]) .part[data-part=Portrait]:not
 /* the way back to the Concepts deck, for those who came from it: top right, with Pause or Close beside it */
 .back{display:none}
 .from-concepts .back{display:block;position:fixed;z-index:4;top:var(--edge);right:var(--edge);font-size:14px;line-height:22px;color:inherit;text-decoration:none}
-.from-concepts .pause,.from-concepts .close{right:calc(var(--edge) + 108px)}
+.from-concepts .pause,.from-concepts .close{right:calc(var(--edge) + 88px)}
 /* on the wide portrait the corner is a lamp: the link steps onto the white, just left of the photograph */
 @media (min-width:860px){.from-concepts body[data-artist=signal][data-edge=straight]:has(#artist:not([hidden]) .part[data-part=Portrait]:not([hidden])) .back{right:calc(min(73vh,100vw - (var(--edge) + (100vw - 2 * var(--edge) - 24px) / 4 + 24px) - 310px) + 28px)}}
