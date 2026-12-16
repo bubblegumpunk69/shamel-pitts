@@ -236,6 +236,7 @@
   });
 
   show();
+  document.documentElement.classList.remove('sorting');
 })();
 
 // An upcoming date under the pointer (or keyboard) says "Tickets". The same line may be drawn twice, once over

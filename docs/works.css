@@ -70,6 +70,8 @@ figure video{width:100%;aspect-ratio:16/9}
 @media (max-height:600px){body{row-gap:18px}h2{margin-bottom:14px}.part{gap:14px}.rows li+li,.credits li+li{margin-top:10px}}
 
 .emblem{display:block;pointer-events:none}
+/* before the script has chosen a room, none is drawn: otherwise all of them print on top of each other */
+.sorting main,.sorting .pause,.sorting .close{visibility:hidden}
 .cover-line{display:none}
 
 /* a narrow screen shows the index, or one room; a room opens on its figure */
