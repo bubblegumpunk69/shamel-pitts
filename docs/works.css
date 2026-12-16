@@ -70,6 +70,7 @@ figure video{width:100%;aspect-ratio:16/9}
 @media (max-height:600px){body{row-gap:18px}h2{margin-bottom:14px}.part{gap:14px}.rows li+li,.credits li+li{margin-top:10px}}
 
 .emblem{display:block;pointer-events:none}
+@media (max-width:859px){.room:not([data-cover])#lake .part{flex:1}}     /* no figure here: the year stays at the foot */
 /* before the script has chosen a room, none is drawn: otherwise all of them print on top of each other */
 .sorting main,.sorting .pause,.sorting .close{visibility:hidden}
 .cover-line{display:none}
@@ -633,4 +634,4 @@ a[data-tickets].asking .tk>i+i{opacity:1}
   .work .part>.say{font-size:16px;line-height:21px}
   .work .part>.made b{font-size:30px}
 }
-@media (min-width:860px) and (max-height:500px){.index{padding-top:44px}.index a{line-height:24px}}
+@media (min-width:860px) and (max-height:500px){.index{padding-top:40px;gap:10px}.index ul,.index a{line-height:22px}}
