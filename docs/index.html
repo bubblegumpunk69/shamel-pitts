@@ -92,6 +92,8 @@
   @media (min-aspect-ratio:23/20){.back{top:4vw;right:4vw}}
   @media (prefers-reduced-motion:reduce){.open #menu li{animation:none}}
   @media (min-aspect-ratio:23/20){.world{--edge:4vw} h1{top:4vw} .next{bottom:4vw} .choose{left:auto;right:4vw;bottom:calc(4vw - 8.5px)} .menu{--edge:4vw;top:calc(4vw + 72px)}}
+  /* the date answers from the very corner of the page */
+  @media (hover:hover) and (min-aspect-ratio:23/20){.next a::after{left:-4vw;bottom:calc(-4vw - 19px)}}
   @media not all and (min-aspect-ratio:23/20){.open .next,.open .choose{opacity:0;pointer-events:none}}
   /* a short wide screen: the index stands in its two groups side by side, clear of the date below */
   @media (max-height:640px) and (min-aspect-ratio:23/20){.menu{display:flex;column-gap:40px;line-height:28px;top:calc(4vw + 44px)} .menu ul+ul{margin-top:0}}
@@ -106,7 +108,7 @@
     <a href="https://lincolncenter.org/series/lincoln-center-presents/shamel-pitts-or-tribe" target="_blank" rel="noopener"><span>Marks of RED</span><span aria-hidden="true">Tickets</span></a>
     <p>Lincoln Center, 17–18 January 2027</p>
   </div>
-  <div class="choose"><span><button type="button" data-pause>Pause</button></span></div>
+  <div class="choose"><span><button type="button" data-pause>Still</button></span></div>
 </template>
 <section class="world huge" id="huge"><svg aria-hidden="true"><path fill-rule="evenodd"/></svg></section>
 <script>
@@ -154,6 +156,6 @@
 </script>
 <script src="improvise.js?v=2" defer></script>
 <script src="home-chroma.js?v=10" defer></script>
-<script src="home.js?v=46" defer></script>
+<script src="home.js?v=47" defer></script>
 </body>
 </html>

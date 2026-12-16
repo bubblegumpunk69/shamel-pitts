@@ -538,7 +538,7 @@
       if (!sound) { audio?.close(); audio = null; }
     } else if (b?.dataset.pause !== undefined) {
       paused = !paused;
-      for (const p of document.querySelectorAll('[data-pause]')) p.textContent = paused ? 'Play' : 'Pause';
+      for (const p of document.querySelectorAll('[data-pause]')) p.textContent = paused ? 'Motion' : 'Still';
     } else if (!e.target.closest('a')) cut();
   };
   for (const world of document.querySelectorAll('.world')) world.addEventListener('click', tapped);

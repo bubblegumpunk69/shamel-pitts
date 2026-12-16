@@ -247,7 +247,7 @@
   // ---------- the figures, dancing in whichever room is open
   let paused = still.matches;
   const pause = document.querySelector('.pause');
-  const say = () => pause.textContent = paused ? 'Play' : 'Pause';
+  const say = () => pause.textContent = paused ? 'Motion' : 'Still';
   pause.addEventListener('click', () => { paused = !paused; say(); });
   say();
   window.emblems().then(figures => {
