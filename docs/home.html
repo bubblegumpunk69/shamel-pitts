@@ -93,6 +93,8 @@
   @media (prefers-reduced-motion:reduce){.open #menu li{animation:none}}
   @media (min-aspect-ratio:23/20){.world{--edge:4vw} h1{top:4vw} .next{bottom:4vw} .choose{left:auto;right:4vw;bottom:calc(4vw - 8.5px)} .menu{--edge:4vw;top:calc(4vw + 72px)}}
   @media not all and (min-aspect-ratio:23/20){.open .next,.open .choose{opacity:0;pointer-events:none}}
+  /* a short wide screen: the index stands in its two groups side by side, clear of the date below */
+  @media (max-height:640px) and (min-aspect-ratio:23/20){.menu{display:flex;column-gap:40px;line-height:28px;top:calc(4vw + 44px)} .menu ul+ul{margin-top:0}}
 </style>
 </head>
 <body aria-label="Shamel Pitts. Click or tap to change the picture.">

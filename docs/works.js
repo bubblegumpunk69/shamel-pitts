@@ -217,7 +217,10 @@
       const ink = getComputedStyle(document.body).color.replace(/\s/g, '') === 'rgb(255,255,255)' ? '#ffffff' : '#000000';
       const outline = figures.draw(canvas, clock, ink, stage);
       const layer = knocks.get(open.part);
-      if (layer && outline) layer.style.clipPath = `path(evenodd, "${outline}")`;
+      if (layer && outline) {
+        layer.style.clipPath = `path(evenodd, "${outline}")`;
+        if (!canvas.classList.contains('ready')) layer.classList.add('dawning');   // arrives with the dancer, never ahead of it
+      }
       canvas.classList.add('ready');
     };
     const tick = now => {
