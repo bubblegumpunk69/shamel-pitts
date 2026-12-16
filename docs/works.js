@@ -234,3 +234,16 @@
 
   show();
 })();
+
+// An upcoming date under the pointer (or keyboard) says "Tickets". The same line may be drawn twice, once over
+// the dancer, so every copy of that link answers together.
+(() => {
+  const ask = link => {
+    for (const a of document.querySelectorAll('a[data-tickets]')) a.classList.toggle('asking', !!link && a.getAttribute('href') === link.getAttribute('href'));
+  };
+  const near = e => e.target.closest?.('a[data-tickets]');
+  addEventListener('pointerover', e => { if (e.pointerType === 'mouse') ask(near(e)); });
+  addEventListener('pointerout', e => { if (!e.relatedTarget) ask(null); });
+  addEventListener('focusin', e => ask(e.target.matches?.('a[data-tickets]:focus-visible') ? e.target : null));
+  addEventListener('hashchange', () => ask(null));
+})();

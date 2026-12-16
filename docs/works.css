@@ -597,3 +597,11 @@ body[data-artist=signal]:has(#artist:not([hidden]) .part[data-part=Portrait]:not
 .from-concepts .pause,.from-concepts .close{right:calc(var(--edge) + 88px)}
 /* on the wide portrait the corner is a lamp: the link steps onto the white, just left of the photograph */
 @media (min-width:860px){.from-concepts body[data-artist=signal][data-edge=straight]:has(#artist:not([hidden]) .part[data-part=Portrait]:not([hidden])) .back{right:calc(min(73vh,100vw - (var(--edge) + (100vw - 2 * var(--edge) - 24px) / 4 + 24px) - 310px) + 28px)}}
+
+/* an upcoming date under the pointer says where the link goes */
+.tk,.tk>i{font-style:normal}
+.tk{position:relative;display:inline-block}
+.tk>i{transition:opacity .25s}
+.tk>i+i{position:absolute;left:0;top:0;white-space:nowrap;opacity:0}
+a[data-tickets].asking .tk>i:first-child{opacity:0}
+a[data-tickets].asking .tk>i+i{opacity:1}

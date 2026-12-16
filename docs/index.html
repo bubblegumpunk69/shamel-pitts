@@ -80,6 +80,13 @@
   .next,.choose{transition:opacity .2s}
   h1 a{display:inline-block;padding:11px 20px 11px 0;margin:-11px 0}
   .dot h1 a::after{content:'';display:inline-block;width:5px;height:5px;margin-left:9px;border-radius:50%;background:currentColor;vertical-align:middle}
+  /* near the next date the title gives way to "Tickets", and the whole neighbourhood takes the click */
+  .next a{position:relative;display:inline-block}
+  .next a span{transition:opacity .25s}
+  .next a span+span{position:absolute;left:0;top:0;white-space:nowrap;opacity:0}
+  @media (hover:hover){.next a::after{content:'';position:absolute;top:-32px;right:-96px;bottom:-30px;left:-24px}
+    body:has(.next a:hover) .next a span:first-child{opacity:0} body:has(.next a:hover) .next a span+span{opacity:1}}
+  body:has(.next a:focus-visible) .next a span:first-child{opacity:0} body:has(.next a:focus-visible) .next a span+span{opacity:1}
   .back{display:none;position:absolute;right:var(--edge);top:24px;padding:11px 0 11px 20px;margin:-11px 0}
   .from-concepts .back{display:block}
   @media (min-aspect-ratio:23/20){.back{top:4vw;right:4vw}}
@@ -94,7 +101,7 @@
   <h1><a href="works.html" aria-controls="menu" aria-expanded="false">Shamel Pitts</a></h1>
   <a class="back" href="https://bubblegumpunk69.github.io/conceptual/">Concepts</a>
   <div class="next">
-    <a href="https://lincolncenter.org/series/lincoln-center-presents/shamel-pitts-or-tribe" target="_blank" rel="noopener">Marks of RED</a>
+    <a href="https://lincolncenter.org/series/lincoln-center-presents/shamel-pitts-or-tribe" target="_blank" rel="noopener"><span>Marks of RED</span><span aria-hidden="true">Tickets</span></a>
     <p>Lincoln Center, 17–18 January 2027</p>
   </div>
   <div class="choose"><span><button type="button" data-pause>Pause</button></span></div>
