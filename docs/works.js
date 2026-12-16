@@ -185,9 +185,15 @@
     if (innerWidth === width && Math.abs(innerHeight - height) < 120) return;
     width = innerWidth; height = innerHeight; clearTimeout(waiting); waiting = setTimeout(show, 120);
   });
+  // the arrow keys move as the fingers do
   addEventListener('keydown', e => {
-    if (e.key === 'Escape') { if (shown >= 0) glass(-1); else location.hash = ''; }
-    else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.target.closest('video')) open?.turner?.turn(e.key === 'ArrowRight' ? 1 : -1);
+    if (e.key === 'Escape') { if (shown >= 0) glass(-1); else location.hash = ''; return; }
+    const step = { ArrowRight: [0, 1], ArrowLeft: [0, -1], ArrowDown: [1, 1], ArrowUp: [1, -1] }[e.key];
+    if (!step || !open || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || e.target.closest?.('video, input')) return;
+    const [down, by] = step;
+    if (open.part && scrolls(open.part, !!down, -by)) return;
+    e.preventDefault();
+    (down ? upward : sideways)(by);
   });
 
   // ---------- a finger moves through the site: sideways through a room, up and down through the index
@@ -243,6 +249,26 @@
     if (meant) (axis === 'y' ? upward : sideways)(far < 0 ? 1 : -1);
   }, { passive: true });
   addEventListener('touchcancel', () => drag = null, { passive: true });
+
+  // two fingers on a trackpad do what one does on a phone. One swipe is one step: the coasting that follows is ignored
+  // until it stops, or until a new push is plainly stronger than the tail of the last.
+  let sum = [0, 0], held = false, heard = 0, fired = 0, before = 0;
+  addEventListener('wheel', e => {
+    if (!open || e.ctrlKey || e.target.closest('input')) return;                 // a pinch is for zooming
+    const unit = e.deltaMode === 1 ? 16 : 1, dx = e.deltaX * unit, dy = e.deltaY * unit;
+    const down = Math.abs(dy) > Math.abs(dx), size = Math.max(Math.abs(dx), Math.abs(dy));
+    const fresh = e.timeStamp - heard > 180 || (held && e.timeStamp - fired > 450 && size > before * 2 + 12);
+    heard = e.timeStamp; before = size;
+    if (fresh) { sum = [0, 0]; held = false; }
+    if (scrolls(e.target, down, -(down ? dy : dx))) { held = true; fired = e.timeStamp; return; }
+    if (e.cancelable) e.preventDefault();                                        // nor the browser's own Back
+    if (held) return;
+    sum[0] += dx; sum[1] += dy;
+    const across = Math.abs(sum[0]), along = Math.abs(sum[1]);
+    if (Math.max(across, along) < 48 || Math.max(across, along) < Math.min(across, along) * 1.3) return;
+    held = true; fired = e.timeStamp;
+    if (along > across) upward(sum[1] > 0 ? 1 : -1); else sideways(sum[0] > 0 ? 1 : -1);
+  }, { passive: false });
 
   // ---------- the figures, dancing in whichever room is open
   let paused = still.matches;

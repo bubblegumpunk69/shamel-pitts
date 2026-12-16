@@ -116,8 +116,8 @@ window.emblems = async () => {
     const r = plates[0][0], f = swing(r, t, rate), s = Math.min(w / (r.width * wide), h / (r.height * high));
     for (const [one, colour] of plates) { pen.fillStyle = colour; pen.fill(cut(one, f, s, mid, h / 2), 'evenodd'); }
   };
-  // the middle of a work's three columns; the canvas itself runs on to the edge of the page
-  const centre = (w, stage) => (stage.narrow ? w : w - stage.edge) / 2;
+  // the middle of the picture's space
+  const centre = w => w / 2;
 
   const written = (frame, s, x, y) => {
     let d = '';
@@ -170,10 +170,10 @@ window.emblems = async () => {
     'black-box'(pen, w, h, at, t, ink, stage) {
       const r = reel('extract-box');
       if (!r) return;
-      // on a wide screen the box of light stands exactly on the second and third columns
+      // on a wide screen the box of light is the whole picture space, the same as a photograph's
       const high = r.height * 1.26, s = stage.narrow ? Math.min(w * .92 / 136, h * .9 / high) : h / high;
-      const column = (w - stage.edge - 48) / 3, wide = stage.narrow ? 136 : (2 * column + 24) / s;
-      const left = stage.narrow ? w / 2 - wide * s / 2 : column + 24, span = wide + r.width;
+      const wide = stage.narrow ? 136 : w / s;
+      const left = stage.narrow ? w / 2 - wide * s / 2 : 0, span = wide + r.width;
       pen.save(); pen.beginPath(); pen.rect(left, h / 2 - high * s / 2, wide * s, high * s); pen.clip();
       pen.fillStyle = WHITE; pen.fill();
       [[2 / 3, PINK], [1 / 3, RED], [0, BLACK]].forEach(([lag, colour]) => {
