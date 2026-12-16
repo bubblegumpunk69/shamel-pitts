@@ -1,0 +1,236 @@
+// An index and a room for each thing. The address says which room is open, so Back works and any room can be linked.
+// Rooms and their parts dissolve into one another. On a phone, Close (or Back) returns to where the room opens.
+(() => {
+  const rooms = [...document.querySelectorAll('.room')];
+  const narrow = matchMedia('(max-width: 859px)'), still = matchMedia('(prefers-reduced-motion: reduce)');
+  const links = [...document.querySelectorAll('.index a')];
+  const element = (tag, props, ...children) => { const e = Object.assign(document.createElement(tag), props); e.append(...children); return e; };
+  const parts = room => [...room.querySelectorAll('.part:not(.knock)')];
+  // where a room opens: its figure (phones, -1) or its first part
+  const rest = room => narrow.matches && room.dataset.cover !== undefined ? -1 : 0;
+  let open = null, pushed = false, paint = () => {};
+
+  // from where a room opens, a part is a new step (so Back returns); between parts it is not
+  const go = (room, n) => {
+    const hash = n === rest(room) ? `#${room.id}` : `#${room.id}/${n}`;
+    if (open.which === rest(room)) { pushed = true; location.hash = hash; }
+    else if (n === rest(room) && pushed) { pushed = false; history.back(); }
+    else location.replace(hash);
+  };
+
+  for (const room of rooms) {
+    const all = parts(room);
+    if (all.length > 1) room.append(element('div', { className: 'parts' }, ...all.map((part, n) => element('button', {
+      type: 'button', textContent: part.dataset.part,
+      onclick: () => go(room, narrow.matches && room.dataset.cover !== undefined && open.which === n ? -1 : n),
+    }))));
+    room.querySelector('h2').addEventListener('click', () => { if (narrow.matches && open.which !== rest(room)) go(room, rest(room)); });
+  }
+  const close = document.querySelector('.close');
+  close.addEventListener('click', () => go(open.room, rest(open.room)));
+
+  // ---------- words that change colour where the body passes through them
+  const knocks = new Map();
+  const knock = () => {
+    for (const [, layer] of knocks) layer.remove();
+    knocks.clear();
+    const room = open?.room, part = open?.part;
+    if (!room?.dataset.knock || !part || part.dataset.wide !== undefined) return;
+    const layer = part.cloneNode(true);
+    layer.classList.add('knock');
+    layer.inert = true;
+    layer.setAttribute('aria-hidden', 'true');
+    layer.style.color = room.dataset.knock;
+    layer.style.clipPath = 'inset(50%)';
+    for (const e of layer.querySelectorAll('[id]')) e.removeAttribute('id');
+    part.after(layer);
+    knocks.set(part, layer);
+  };
+
+  // ---------- long lists are turned like pages: as many as fit, never a scroll
+  const turners = [...document.querySelectorAll('ul[data-flow]')].map(list => {
+    const items = [...list.children], fixed = +list.dataset.flow;
+    let pages = [], at = 0;
+    const back = element('button', { type: 'button', textContent: 'Previous', onclick: () => turn(-1) });
+    const on = element('button', { type: 'button', textContent: 'Next', onclick: () => turn(1) });
+    const count = element('span', {});
+    const pager = element('div', { className: 'pager' }, back, count, on);
+    list.after(pager);
+    const put = () => {
+      list.replaceChildren(...pages[at]);
+      count.textContent = `${at + 1} / ${pages.length}`;
+      back.disabled = at === 0; on.disabled = at === pages.length - 1;
+      pager.hidden = pages.length < 2;
+    };
+    const turn = by => {
+      const to = Math.max(0, Math.min(pages.length - 1, at + by));
+      if (to === at) return;
+      at = to; put(); knock(); paint();
+    };
+    const lay = () => {
+      pager.hidden = false;
+      pages = [];
+      const many = narrow.matches && +list.dataset.narrow || fixed;
+      if (many) for (let i = 0; i < items.length; i += many) pages.push(items.slice(i, i + many));
+      else for (let i = 0; i < items.length;) {
+        list.replaceChildren();
+        const page = [];
+        while (i < items.length) {
+          list.append(items[i]);
+          if (page.length && list.scrollHeight > list.clientHeight + 1) { items[i].remove(); break; }
+          page.push(items[i++]);
+        }
+        pages.push(page);
+      }
+      at = Math.min(at, pages.length - 1);
+      put();
+    };
+    // the buttons stay where they are; a finger can also draw the next page across
+    const part = list.closest('.part');
+    let from = null;
+    part.addEventListener('pointerdown', e => { from = e.pointerType === 'mouse' ? null : e.clientX; });
+    part.addEventListener('pointerup', e => { if (from !== null && Math.abs(e.clientX - from) > 50) turn(e.clientX < from ? 1 : -1); from = null; });
+    return { list, lay, turn };
+  });
+
+  // ---------- TRIBE: rest on a word and its pane of glass comes up; only one at a time
+  const words = [...document.querySelectorAll('.words button')], panes = [...document.querySelectorAll('.glass')];
+  let shown = -1, pinned = false, leaving;
+  const glass = (i, pin = false) => {
+    clearTimeout(leaving);
+    shown = i; pinned = i >= 0 && pin;
+    panes.forEach((p, n) => { p.classList.toggle('on', n === i); p.inert = n !== i; });
+    words.forEach((w, n) => w.setAttribute('aria-expanded', n === i));
+  };
+  const leave = e => { if (e.pointerType === 'mouse' && !pinned) leaving = setTimeout(() => glass(-1), 260); };
+  words.forEach((w, i) => {
+    w.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') glass(i); });
+    w.addEventListener('pointerleave', leave);
+    w.addEventListener('focus', () => { if (w.matches(':focus-visible')) glass(i); });
+    w.addEventListener('click', () => shown === i && pinned ? glass(-1) : glass(i, true));
+  });
+  for (const p of panes) {
+    p.addEventListener('pointerenter', () => clearTimeout(leaving));
+    p.addEventListener('pointerleave', leave);
+  }
+  addEventListener('click', e => { if (shown >= 0 && !e.target.closest('.words, .glass')) glass(-1); });
+  glass(-1);
+
+  // films from TRIBE and its presenters are fetched only when asked for, and leave when you do
+  const films = () => {
+    for (const frame of document.querySelectorAll('iframe[data-src]')) {
+      const wanted = !!open?.part?.contains(frame);
+      if (wanted && !frame.getAttribute('src')) frame.src = frame.dataset.src;
+      else if (!wanted && frame.getAttribute('src')) frame.removeAttribute('src');
+    }
+    for (const video of document.querySelectorAll('video')) if (!open?.part?.contains(video)) video.pause();
+  };
+
+  // Marks of RED hangs as the black-and-white photograph, the red one, or the film: ?marks=red or ?marks=film
+  const marks = new URLSearchParams(location.search).get('marks') || 'mono';
+  document.body.dataset.marks = marks;
+  document.body.dataset.layout = new URLSearchParams(location.search).get('layout') || 'name';
+  document.body.dataset.label = new URLSearchParams(location.search).get('label') || 'title';
+  document.body.dataset.name = new URLSearchParams(location.search).get('name') || 'plain';
+  document.body.dataset.edge = new URLSearchParams(location.search).get('edge') || 'straight';
+  document.body.dataset.crop = new URLSearchParams(location.search).get('crop') || 'near';
+  document.body.dataset.photo = new URLSearchParams(location.search).get('photo') || 'colour';
+  document.body.dataset.artist = new URLSearchParams(location.search).get('artist') || 'signal';
+  document.body.dataset.text = new URLSearchParams(location.search).get('text') || 'quiet';
+  const reel = document.querySelector('.plate video[data-src]');
+  const hung = () => { if (reel) { const on = marks === 'film' && open?.room.id === 'marks' && !!reel.getClientRects().length; if (on && !reel.getAttribute('src')) reel.src = reel.dataset.src; if (on) reel.play().catch(() => {}); else reel.pause(); } };
+
+  const theme = document.querySelector('meta[name="theme-color"]');
+  function show() {
+    const [id, n] = location.hash.slice(1).split('/');
+    const room = rooms.find(r => r.id === id) ?? (narrow.matches ? null : rooms[0]);
+    document.body.classList.toggle('at-index', !room);
+    for (const r of rooms) r.hidden = r !== room;
+    for (const a of links) a.toggleAttribute('aria-current', a.hash === `#${room?.id}`);
+    if (open?.room !== room) { pushed = pushed && n !== undefined; glass(-1); }
+    open = null;
+    close.hidden = true;
+    if (room) {
+      const all = parts(room);
+      const which = !all.length ? -1 : n === undefined ? rest(room) : Math.min(all.length - 1, Math.max(0, +n || 0));
+      all.forEach((part, i) => part.hidden = i !== which);
+      room.querySelectorAll('.parts button').forEach((b, i) => b.toggleAttribute('aria-current', i === which));
+      room.classList.toggle('cover', which < 0);
+      room.classList.toggle('bare', all[which]?.dataset.wide !== undefined);
+      open = { room, which, part: all[which] ?? null };
+      close.hidden = !(narrow.matches && all.length > 1 && which > rest(room) && (room.dataset.cover !== undefined || room.dataset.home !== undefined));
+      for (const t of turners) if (open.part?.contains(t.list)) { t.lay(); open.turner = t; }
+    }
+    document.body.dataset.tone = room?.id === 'marks' && marks === 'red' ? 'blood' : room?.id === 'artist' && document.body.dataset.artist === 'poster' ? 'red' : room?.id === 'artist' && document.body.dataset.artist === 'still' ? 'black' : room?.dataset.tone ?? 'paper';
+    theme.content = getComputedStyle(document.body).backgroundColor;
+    knock();
+    films();
+    hung();
+    paint();
+  }
+
+  // one room dissolves into the next
+  const change = () => {
+    if (!document.startViewTransition || still.matches || document.hidden) return show();
+    const t = document.startViewTransition(show);
+    t.ready.catch(() => {}); t.finished.catch(() => {});
+  };
+
+  // on a phone the name opens the index, as on the homepage; from the index it goes home
+  document.querySelector('.name').addEventListener('click', e => {
+    if (!narrow.matches || document.body.classList.contains('at-index')) return;
+    e.preventDefault();
+    location.hash = '';
+  });
+  addEventListener('hashchange', change);
+  narrow.addEventListener('change', show);
+  let waiting, width = innerWidth, height = innerHeight;
+  addEventListener('resize', () => {
+    if (innerWidth === width && Math.abs(innerHeight - height) < 120) return;
+    width = innerWidth; height = innerHeight; clearTimeout(waiting); waiting = setTimeout(show, 120);
+  });
+  addEventListener('keydown', e => {
+    if (e.key === 'Escape') { if (shown >= 0) glass(-1); else location.hash = ''; }
+    else if ((e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !e.target.closest('video')) open?.turner?.turn(e.key === 'ArrowRight' ? 1 : -1);
+  });
+
+  // ---------- the figures, dancing in whichever room is open
+  let paused = still.matches;
+  const pause = document.querySelector('.pause');
+  const say = () => pause.textContent = paused ? 'Play' : 'Pause';
+  pause.addEventListener('click', () => { paused = !paused; say(); });
+  say();
+  window.emblems().then(figures => {
+    let clock = figures.start + 1.2, last = null;
+    paint = () => {
+      const canvas = open?.room.querySelector('.emblem');
+      const seen = !!canvas && canvas.clientWidth > 80 && canvas.clientHeight > 150;       // never a small figure: whole, or not at all
+      pause.hidden = !seen || !close.hidden;
+      if (!seen) return;
+      const room = open.room, stageWords = open.part?.querySelector('.reach, .low') ?? room.querySelector('.words');
+      const stage = {
+        room, narrow: narrow.matches,
+        edge: parseFloat(getComputedStyle(document.body).paddingLeft),
+        words: stageWords ? stageWords.offsetTop + stageWords.offsetHeight + 12 : 0,
+      };
+      if (stageWords?.matches('.words, .low')) stage.words = stageWords.offsetHeight + 12;   // set at the foot
+      const ink = getComputedStyle(document.body).color.replace(/\s/g, '') === 'rgb(255,255,255)' ? '#ffffff' : '#000000';
+      const outline = figures.draw(canvas, clock, ink, stage);
+      const layer = knocks.get(open.part);
+      if (layer && outline) layer.style.clipPath = `path(evenodd, "${outline}")`;
+      canvas.classList.add('ready');
+    };
+    const tick = now => {
+      requestAnimationFrame(tick);
+      if (last !== null && now - last < 30) return;
+      const dt = last === null ? 0 : Math.min(.05, (now - last) / 1000);
+      last = now;
+      if (!paused) clock += dt;
+      paint();
+    };
+    paint();
+    requestAnimationFrame(tick);
+  });
+
+  show();
+})();

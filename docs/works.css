@@ -1,0 +1,592 @@
+/* One screen, one thing at a time: an index, and a room for each. Nothing to scroll through.
+   Colour keeps the homepage's rule of time: red is now, pink just before, black further back; white for the people. */
+body{--bg:#cf2f1f;--fg:#fff;--edge:24px}
+body[data-tone=sky]{--bg:#a9c8df;--fg:#0b0b0c}
+body[data-tone=bone]{--bg:#ebe6dc;--fg:#0b0b0c}
+body[data-tone=oxblood]{--bg:#26080a;--fg:#f1e9df}
+body[data-tone=gold]{--bg:#080706;--fg:#e9ddbf}
+/* each photograph's own black, so that it has no edge */
+body[data-tone=stage]{--bg:#060606;--fg:#fff}
+body[data-tone=hole]{--bg:#0a0708;--fg:#fff}
+body[data-tone=touch]{--bg:#090606;--fg:#fff}
+body[data-tone=blood]{--bg:#400503;--fg:#fff}
+body[data-tone=black]{--bg:#000;--fg:#fff}
+body[data-tone=paper]{--bg:#fff;--fg:#000}
+@media (prefers-color-scheme:dark){body[data-tone=paper]{--bg:#000;--fg:#fff}}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden}
+body{height:100dvh;background:var(--bg);color:var(--fg);font:400 17px/25px 'Helvetica Neue',Helvetica,Arial,sans-serif;letter-spacing:-.008em;-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%;
+  display:grid;grid-template-rows:auto minmax(0,1fr);row-gap:32px;padding:var(--edge)}
+a,button{color:inherit;text-decoration:none;font:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+a:hover,button:hover{opacity:.65}
+a:focus-visible,button:focus-visible{outline:2px solid currentColor;outline-offset:3px}
+ul{list-style:none}
+i{font-style:normal}
+[hidden]{display:none!important}
+.small,dl,.rows,.parts,.pager,figcaption,.pause{font-size:14px;line-height:19px}
+
+header{display:flex;justify-content:space-between;align-items:baseline;line-height:22px}
+.pause{position:fixed;z-index:2;top:var(--edge);right:var(--edge);line-height:22px}
+
+/* the dot of the homepage's wake marks where you are */
+[aria-current]{position:relative}
+[aria-current]::before{content:'';position:absolute;left:-13px;top:50%;width:5px;height:5px;margin-top:-2.5px;border-radius:50%;background:currentColor}
+
+.index{display:flex;flex-direction:column;gap:24px;min-height:0;overflow:auto;scrollbar-width:none}
+.index a{display:inline-block;line-height:32px}
+
+main{min-height:0;min-width:0}
+.room{position:relative;height:100%;display:flex;flex-direction:column;outline:none}
+h2{font-weight:400;font-size:clamp(28px,2.6vw,40px);line-height:1.1;letter-spacing:-.022em;margin-bottom:24px;max-width:16em}
+.part{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:flex-start;gap:20px;scrollbar-width:none}
+.part>p,.part>dl,.part>.rows{max-width:28em}
+ul[data-flow]{align-self:stretch}
+ul.rows[data-flow]{flex:1 1 0;min-height:0;overflow:hidden}
+dl{display:grid;grid-template-columns:6em 1fr;gap:8px 16px}
+.team{grid-template-columns:9em 1fr}
+.rows li+li{margin-top:14px}
+ul.credits[data-flow]{flex:1 1 0;min-height:0;overflow:hidden;max-width:28em;align-self:flex-start;width:100%}
+.credits li+li{margin-top:14px}
+.rows li{padding-bottom:1px}
+.rows a{display:grid;grid-template-columns:9em 1fr;gap:16px}
+ul.rows[data-flow]{max-width:34em;align-self:flex-start;width:100%}
+.quotes blockquote{font-size:clamp(28px,3vw,46px);line-height:1.16;letter-spacing:-.022em;margin-bottom:20px;max-width:14em;text-indent:-.4em;padding-left:.4em}
+.quotes blockquote::before{content:'“'}
+.quotes blockquote::after{content:'”'}
+
+figure{flex:1;min-height:0;align-self:stretch;display:flex;flex-direction:column;gap:12px}
+figure img,figure video{flex:0 1 auto;min-height:0;max-width:100%;max-height:100%;width:auto;object-fit:contain;align-self:flex-start}
+figure video{width:100%;aspect-ratio:16/9}
+.screen{width:100%;aspect-ratio:16/9;border:0;background:#000;flex:0 1 auto;min-height:0;max-height:100%}
+.screen.old{aspect-ratio:4/3}
+
+.parts,.pager{display:flex;flex-wrap:wrap;gap:0 24px;align-items:center}
+.parts{padding-top:16px}
+.parts button,.pager button{min-height:32px}
+.pager button:disabled{opacity:.3;cursor:default}
+.pager{gap:0 16px;font-variant-numeric:tabular-nums}
+
+/* a short screen draws everything a little closer */
+@media (max-height:600px){body{row-gap:18px}h2{margin-bottom:14px}.part{gap:14px}.rows li+li,.credits li+li{margin-top:10px}}
+
+.emblem{display:block;pointer-events:none}
+.cover-line{display:none}
+
+/* a narrow screen shows the index, or one room; a room opens on its figure */
+@media (max-width:859px){
+  body.at-index main{display:none}
+  body.at-index .pause{display:none}
+  body:not(.at-index) .index{display:none}
+  .emblem{flex:1 1 0;min-height:0;width:calc(100% + var(--edge) * 2);margin:0 calc(var(--edge) * -1)}
+  .room[data-cover] .emblem{display:none}
+  .room[data-cover].cover .emblem{display:block;order:1}
+  .room.cover .cover-line{display:block;order:2;padding-top:8px}
+  .room.cover .parts{order:3}
+  .room:not([data-cover]) .part{flex:0 1 auto}
+  .room:not([data-cover]) .emblem{order:1;margin-top:16px}
+  .room:not([data-cover]) .parts{order:2}
+  .room.bare .part{flex:1}
+  .room.bare .emblem{display:none}
+}
+/* a wide screen keeps the index beside the room, and the figure beside the words, running to the edges */
+@media (min-width:860px){
+  body{--edge:4vw;grid-template-columns:minmax(0,3fr) minmax(0,9fr);grid-template-rows:minmax(0,1fr);column-gap:24px;row-gap:0}
+  header{grid-column:1;grid-row:1;align-self:start;position:relative;z-index:1}
+  .index{grid-column:1;grid-row:1;padding:72px 0 0 14px;margin-left:-14px}
+  main{grid-column:2;grid-row:1}
+  h2{line-height:44px;margin:-11px 0 28px}
+  h2,.part,.parts{position:relative;z-index:1;max-width:28rem}
+  .room.bare .part{max-width:none}
+  .emblem{position:absolute;top:calc(var(--edge) * -1);right:calc(var(--edge) * -1);width:calc(100% - 28rem + var(--edge));height:calc(100% + var(--edge) * 2)}
+  .room.bare .emblem{display:none}
+}
+
+/* ---------- rooms dissolve into one another, and so do the two pages */
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.6s;animation-timing-function:ease}
+.emblem{opacity:0;transition:opacity .7s ease}
+.emblem.ready{opacity:1}
+@keyframes appear{from{opacity:0}}
+.quotes li,.stories li{animation:appear .5s ease both}
+
+.close{position:fixed;z-index:4;top:var(--edge);right:var(--edge);line-height:22px;font-size:14px}
+
+/* ---------- the rooms with a stage of their own: everything set from the middle */
+.stage .floor{position:relative;flex:1;min-height:0;display:flex;flex-direction:column}
+.room.stage .emblem{position:absolute;top:0;left:calc(var(--edge) * -1);right:auto;width:calc(100% + var(--edge) * 2);height:100%;margin:0;order:0;z-index:0}
+.room.stage.bare .emblem{display:none}
+.room.stage h2.unseen{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+.room.stage h2,.room.stage .parts{max-width:none;position:relative;z-index:2}
+.room.stage .part{position:absolute;inset:0;max-width:none;flex:none;overflow:hidden;justify-content:center;align-items:center;text-align:center;gap:18px;z-index:1}
+.room.stage .parts{justify-content:center;order:3;padding-top:8px}
+.part.knock{z-index:2;pointer-events:none}
+.part.knock *{pointer-events:none;color:inherit!important}
+
+.stage .part>.honours{font-size:clamp(18px,1.5vw,23px);line-height:1.4;grid-template-columns:auto auto;gap:14px 22px;text-align:left;justify-content:center;max-width:100%}
+
+#artist .emblem{z-index:2;pointer-events:none}                       /* the dancer stands in front of the photograph */
+.composition{position:absolute;inset:0}
+.composition img{position:absolute;display:block;object-fit:cover}
+
+.when li+li{margin-top:clamp(14px,3.4vh,34px)}
+.when a{display:block}
+.when b{display:block;font-weight:400;font-size:clamp(36px,5.4vw,84px);line-height:1.04;letter-spacing:-.035em}
+.when span{display:block;font-size:clamp(14px,1.15vw,17px);line-height:1.35;margin-top:4px}
+.stage .part>.all{font-size:14px;line-height:19px}
+
+.stage .part>.quotes{flex:1 1 0;min-height:0;display:flex;align-items:center;justify-content:center;max-width:none}
+.stage .quotes blockquote{font-size:clamp(34px,4.6vw,70px);line-height:1.1;max-width:13em;margin:0 auto 22px;text-indent:0;padding:0;text-wrap:balance}
+.stage .quotes p{font-size:14px;line-height:19px}
+/* the archive as an index: year, headline, who; nothing drawn that is not a word */
+.stage .part>.stories{flex:1 1 0;min-height:0;align-self:flex-start;width:min(100%,64rem);display:flex;flex-direction:column;justify-content:center;gap:clamp(14px,3.4vh,34px);text-align:left}
+.stories a{display:grid;grid-template-columns:6rem minmax(0,1fr) 12rem;column-gap:24px;align-items:baseline;font-size:clamp(18px,1.9vw,29px);line-height:1.18;letter-spacing:-.022em}
+.stories a:hover{opacity:1;color:#cf2f1f}
+.stories i{color:#cf2f1f;font-variant-numeric:tabular-nums}
+.stories b{font-weight:400;text-wrap:pretty}
+.stories .by{font-size:14px;line-height:18px;letter-spacing:-.008em}
+.stories .by span{display:block}
+.stage .stories+.pager{align-self:flex-start}
+#press:has(.part[data-part=Archive]:not([hidden])) .parts{justify-content:flex-start}
+.room.stage .pager{justify-content:center;gap:0 28px;font-size:15px}
+.room.stage .pager button{min-height:44px}
+
+.reach{display:flex;flex-direction:column;align-items:center;gap:22px;font-size:15px;line-height:21px}
+.reach .big{display:block;font-size:clamp(25px,2.9vw,44px);line-height:1.25;letter-spacing:-.025em;margin-top:6px}
+.reach dl{font-size:15px;line-height:21px;grid-template-columns:auto auto;gap:8px 18px;text-align:left}
+
+.words{position:relative;z-index:2;display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:6px}
+.words button{font-size:clamp(30px,3.6vw,54px);line-height:1.18;letter-spacing:-.03em}
+.words button[aria-expanded=true]{color:#cf2f1f;opacity:1}
+/* liquid glass: what is behind it moves, softened; a thin light catches its edge */
+.glass{position:absolute;z-index:3;width:min(440px,100%,100%);aspect-ratio:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding:clamp(22px,3vw,40px);
+  border-radius:32px;font-size:clamp(15px,1.4vw,19px);line-height:1.45;text-align:center;
+  background:linear-gradient(150deg,rgba(255,255,255,.74),rgba(255,255,255,.54) 45%,rgba(255,255,255,.68));
+  -webkit-backdrop-filter:blur(22px) saturate(1.8);backdrop-filter:blur(22px) saturate(1.8);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.95),inset 0 0 0 1px rgba(255,255,255,.55),inset 0 -12px 30px rgba(255,255,255,.28),0 30px 70px -28px rgba(0,0,0,.35);
+  opacity:0;visibility:hidden;transform:scale(.965);transition:opacity .35s ease,transform .5s cubic-bezier(.2,.8,.2,1),visibility .35s}
+.glass.on{opacity:1;visibility:visible;transform:none}
+.glass .lead{font-size:clamp(19px,1.8vw,26px);line-height:1.4;letter-spacing:-.012em}
+.people{display:grid;grid-template-columns:1fr 1fr;gap:clamp(14px,2vw,26px) 16px;font-size:clamp(15px,1.3vw,18px);line-height:1.25}
+.people span{display:block;font-size:13px;line-height:16px;margin-top:4px}
+@media (prefers-color-scheme:dark){
+  .glass{background:linear-gradient(150deg,rgba(40,40,40,.66),rgba(10,10,10,.42) 45%,rgba(34,34,34,.6));box-shadow:inset 0 1px 1px rgba(255,255,255,.35),inset 0 0 0 1px rgba(255,255,255,.14),0 30px 70px -28px rgba(0,0,0,.8)}
+}
+
+@media (max-width:859px){
+  .stage#tribe .floor{justify-content:flex-end}
+  .words{align-items:center;flex:0 0 auto}
+  .glass{left:0;right:0;top:4px;margin:0 auto;width:min(440px,100%);padding:24px 20px}
+  #contact .part{justify-content:flex-start;padding-top:6px}
+  .stage .part>.stories{gap:clamp(12px,2.6vh,24px)}
+  .stories a{grid-template-columns:3em minmax(0,1fr);column-gap:12px;font-size:17px}
+  .stories .by{grid-column:2;margin-top:4px}
+  .stories .by span{display:inline}
+  .stories .by span::before{content:' · '}
+  .room.stage#contact .emblem{height:calc(100% + var(--edge))}
+}
+@media (min-width:860px){
+  .stage#tribe .floor{justify-content:center;align-items:flex-start}
+  .glass{left:60%;top:50%;margin:0;translate:-50% -50%}
+  #contact .part{right:42%}
+}
+@media (max-height:600px){
+  .stories a{font-size:15px}.stage .part>.stories{gap:10px}
+  .when b{font-size:34px}.when li+li{margin-top:10px}
+  .glass{font-size:14px;gap:10px;padding:18px 14px}.glass .lead{font-size:17px}
+  .people{font-size:14px;gap:10px 12px}
+  .words button{font-size:28px}
+}
+@media (prefers-reduced-motion:reduce){.glass,.emblem{transition:none}.quotes li,.stories li{animation:none}}
+
+/* ---------- words set flush left on a sheet: the life, and TRIBE */
+.stage .part>.sheet{align-self:flex-start;text-align:left;max-width:100%}
+#artist .parts,#tribe .parts{justify-content:flex-start}
+.sheet a{color:#cf2f1f}
+.sheet .lead{font-size:clamp(30px,3.9vw,62px);line-height:1.08;letter-spacing:-.034em;max-width:16em;text-wrap:pretty}
+.life{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));column-gap:24px;width:min(100%,64rem)}
+.life .lead{grid-column:1/-1}
+.life .training{grid-column:6/12;margin-top:clamp(24px,7vh,72px);font-size:clamp(17px,1.4vw,21px);line-height:1.45;text-wrap:pretty}
+#tribe .sheet{width:28rem}
+#tribe .sheet .lead{font-size:clamp(26px,2.7vw,42px);line-height:1.14}
+#tribe .tribe-practice{font-size:clamp(18px,1.6vw,24px);line-height:1.42;letter-spacing:-.015em}
+#tribe .tribe-practice p+p{margin-top:24px;font-size:15px}
+#tribe .people{gap:clamp(18px,3.4vh,34px) 24px;font-size:clamp(18px,1.6vw,24px);letter-spacing:-.018em}
+#tribe .people span{font-size:14px;line-height:18px;letter-spacing:-.008em;margin-top:5px}
+@media (max-width:859px){
+  .life{display:block}
+  .sheet .lead{font-size:clamp(27px,8.2vw,36px)}
+  .life .training{font-size:17px;margin-top:28px;max-width:22em}
+  .stage#tribe .part{justify-content:flex-end}
+  .stage#tribe .part>.sheet{width:100%}
+  #tribe .sheet .lead{font-size:clamp(21px,6vw,27px)}
+  #tribe .tribe-practice{font-size:16px}#tribe .tribe-practice p+p{margin-top:14px}
+  #tribe .people{font-size:16px;gap:12px 16px}#tribe .people span{font-size:13px;line-height:16px;margin-top:2px}
+}
+@media (max-height:600px){.sheet .lead{font-size:26px}.life .training{font-size:15px;margin-top:18px}#tribe .sheet .lead{font-size:20px}#tribe .tribe-practice{font-size:15px}#tribe .people{font-size:14px;gap:10px 12px}}
+
+/* ---------- the portrait: the photograph as taken, hung full height, with a wall label */
+.composition .sign{display:none}
+#artist .emblem{display:none}
+#artist .composition .photo{inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 28%}
+@media (min-width:860px){
+  #artist .composition .photo{position:fixed;left:auto;width:47vw;height:100%}
+  #artist .sign{display:block;position:absolute;left:0;bottom:12px;text-align:left;font-size:14px;line-height:19px}
+  .byname{font-size:28px;line-height:32px;letter-spacing:-.022em;margin-bottom:8px}
+}
+@media (max-width:859px){#artist .composition{top:4px;bottom:8px}}
+
+/* ---------- the five works, set as one poster: the figure above, everything said hanging from one line */
+.work .part>p:not([class]){font-size:clamp(17px,5.1vw,21px);line-height:1.4;letter-spacing:-.014em;text-wrap:pretty}
+.work .part>.say{font-size:clamp(20px,6vw,25px);line-height:1.2;letter-spacing:-.022em}
+.say a{display:block;margin-top:10px;font-size:13px;line-height:18px;letter-spacing:-.008em}
+.work .part>p.small,.work .credits li{font-size:15px;line-height:21px}
+.made{display:flex;align-items:last baseline;gap:14px;font-size:13px;line-height:17px}
+.made b{font-weight:400;font-size:clamp(54px,6.4vw,100px);line-height:.76;letter-spacing:-.056em;margin-left:-.04em}
+.work .part>.made{margin:auto 0 0;padding-top:12px;flex:none}
+.cover-line{display:none}
+ul.credits[data-flow]{display:flex;flex-direction:column}
+@media (max-width:859px){.room.cover .cover-line.made{display:flex;padding-top:12px;line-height:16px}.cover-line.made b{font-size:54px}}
+@media (max-width:859px) and (max-height:600px){.work .part>p:not([class]){font-size:16px}.work .part>.say{font-size:18px}.made b,.room.cover .cover-line.made b{font-size:40px}}
+@media (min-width:860px){
+  .room.work{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:auto minmax(0,1fr) auto auto;column-gap:24px}
+  .work h2{grid-column:1/3;grid-row:1;justify-self:start;max-width:none;margin-bottom:0}
+  .work .emblem{grid-column:1/-1;grid-row:1/3;top:calc(var(--edge) * -1);right:calc(var(--edge) * -1);left:0;width:calc(100% + var(--edge));height:calc(100% + var(--edge))}
+  #black-hole .emblem{grid-row:2/3;top:0;height:100%}
+  #black-box .emblem{top:0;height:100%}
+  .work .part{grid-column:1/-1;grid-row:3;max-width:none;overflow:visible;padding-top:20px}
+  .work.bare .part{grid-row:2/4;overflow:hidden}
+  .work .parts{grid-column:1/-1;grid-row:4;max-width:none;padding-top:28px}
+  .work .part[data-part="The work"],.work .part[data-part=Credits]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px;align-content:start;align-items:start}
+  .work .part[data-part="The work"]>*{grid-row:1;max-width:26em}
+  .work .part[data-part="The work"]>p:not([class]){grid-column:2;font-size:clamp(16px,1.36vw,21px)}
+  .work .part[data-part="The work"]>p:not([class])~p:not([class]){grid-column:3}
+  .work .part[data-part="The work"]>.say{grid-column:3;font-size:clamp(22px,2.3vw,36px);line-height:1.14;letter-spacing:-.028em;margin-top:-.08em;text-indent:-.4em;padding-left:.4em}
+  .work .part[data-part="The work"]>.say a{text-indent:0}
+  .work .part[data-part="The work"]>.made{grid-column:1;flex-direction:column;align-items:flex-start;gap:18px;margin:0;padding:.05em 0 0;font-size:13px;line-height:18px}
+  .work .part>p.small{max-width:24em}
+  .work .part[data-part=Credits]>ul.credits{grid-column:1/-1;flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 24px;max-width:none;overflow:visible}
+  .work .credits li{margin:0}
+  .work .part>ul.rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px;max-width:none;width:100%}
+  .work .rows li+li{margin-top:0}
+  .work .rows a{display:block}
+  .work .rows span{display:block}
+  .work .rows span:first-child{font-size:clamp(20px,2vw,30px);line-height:1.2;letter-spacing:-.025em;margin-bottom:8px}
+}
+@media (min-width:860px) and (max-height:600px){.work .part[data-part="The work"]>p:not([class]){font-size:15px}.work .part[data-part="The work"]>.say{font-size:19px}.work .part[data-part="The work"]>.made{gap:10px}.made b{font-size:44px}.work .parts{padding-top:12px}}
+
+/* TRIBE speaks from the foot of the page too */
+@media (min-width:860px){.stage#tribe .part{justify-content:flex-end;padding-bottom:4px}}
+
+/* short screens */
+@media (max-height:600px){.work .part>p.small,.work .credits li{font-size:14px;line-height:19px}}
+@media (min-width:860px) and (min-height:601px) and (max-height:680px){.when b{font-size:40px}.when li+li{margin-top:10px}.stories a{font-size:18px}.stage .part>.stories{gap:10px}.sheet .lead{font-size:34px}.life .training{margin-top:18px;font-size:16px}}
+
+/* ---------- the plate: the photograph, untouched, where the drawings stood */
+.plate{display:flex;flex-direction:column;gap:8px;min-height:0;min-width:0;position:relative}
+.plate img,.plate video{flex:1 1 0;min-height:0;width:100%;object-fit:contain;display:block}
+.plate .credit{font-size:11px;line-height:14px;letter-spacing:.01em;opacity:.55}
+.plate.marks .red,.plate.marks .film,.plate.marks .credit .film,.plate.marks .credit .red{display:none}
+body[data-marks=red] .plate.marks .mono,body[data-marks=film] .plate.marks .mono,body[data-marks=red] .plate.marks .credit .mono,body[data-marks=film] .plate.marks .credit .mono{display:none}
+body[data-marks=red] .plate.marks .red,body[data-marks=red] .plate.marks .credit .mono.red{display:block}
+body[data-marks=film] .plate.marks .film,body[data-marks=film] .plate.marks .credit .film{display:block}
+body[data-marks=red] .plate.marks .credit .mono.red{display:inline}
+.plate.fill img{object-fit:cover;object-position:50% 38%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent),linear-gradient(transparent,#000 10%,#000 90%,transparent);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent,#000 8%,#000 92%,transparent),linear-gradient(transparent,#000 10%,#000 90%,transparent);mask-composite:intersect}
+.plate.crop img{transform:scale(1.12);object-position:50% 50%}
+
+/* the rest of a work's photographs: one at a time, hung from the left of the grid */
+.photos[data-flow]{flex:1 1 0;min-height:0;max-width:none;align-self:stretch;display:flex}
+.photos li{flex:1;min-width:0;min-height:0;display:flex}
+.photos figure{flex:1;min-width:0;min-height:0}
+.photos img{flex:1 1 0;min-height:0;width:100%;max-height:none;object-fit:contain;object-position:left top;align-self:stretch}
+.photos+.pager{padding-top:6px}
+@media (max-width:859px){
+  .plate{flex:1 1 0}
+  .room[data-cover] .plate{display:none}
+  .room[data-cover].cover .plate{display:flex;order:1}
+  .plate img,.plate video{width:calc(100% + var(--edge) * 2);margin:0 calc(var(--edge) * -1)}
+  .plate.crop img{transform:scale(1.15)}
+}
+@media (min-width:860px){
+  .work .plate{grid-column:1/-1;grid-row:1/3;padding-top:8px}
+  .room.work.bare .plate{display:none}
+  .plate .credit{text-align:right}
+  /* one hanging line, the same on every work: the words never move from page to page */
+  .room.work{--band:clamp(178px,29vh,300px);grid-template-rows:auto minmax(0,1fr) var(--band) auto}
+}
+@media (min-width:1200px){.work .part[data-part="The work"]>.made span{white-space:nowrap}}
+
+/* TRIBE: the statement sits in the middle of the page, level with the crowd, as the life does for the artist */
+@media (min-width:860px){.stage#tribe .part{justify-content:center;padding-bottom:0}}
+@media (min-width:860px){body[data-marks=film] .work#marks .plate{grid-row:2}}
+/* only the opening page holds the line; credits and photographs take what they need */
+@media (min-width:860px){
+  .room.work:has(.part[data-part]:not([hidden]):not([data-part="The work"])){grid-template-rows:auto minmax(0,1fr) auto auto}
+  .room.work:has(.part[data-part="Photographs"]:not([hidden])){grid-template-rows:auto minmax(0,1fr) auto auto}
+}
+@media (min-width:860px) and (max-height:700px){.room.work{--band:clamp(212px,37vh,300px)}}
+
+/* ---------- three ways to set a work's words (?text=wall | margin | quiet); the band above is the default */
+@media (min-width:860px){
+  /* WALL: the artist's composition. Words hang bottom-left, the photograph takes the right two thirds and bleeds. */
+  body[data-text=wall] .room.work:has(.part[data-part="The work"]:not([hidden])){grid-template-rows:auto minmax(0,1fr) auto auto}
+  body[data-text=wall] .room.work:has(.part[data-part="The work"]:not([hidden])) .plate{grid-column:2/4;grid-row:1/4;padding-top:0}
+  body[data-text=wall] .room.work:has(.part[data-part="The work"]:not([hidden])) .plate img{object-fit:contain;object-position:50% 50%;-webkit-mask-image:none;mask-image:none;transform:none}
+  body[data-text=wall] .work .part[data-part="The work"]{grid-column:1;grid-row:2/4;align-self:end;display:flex;flex-direction:column;gap:20px;padding-top:0}
+  body[data-text=wall] .work .part[data-part="The work"]>*{max-width:none}
+  body[data-text=wall] .work .part[data-part="The work"]>p:not([class]){font-size:clamp(15px,1.25vw,19px)}
+  body[data-text=wall] .work .part[data-part="The work"]>.say{font-size:clamp(20px,1.9vw,28px);margin-top:0}
+  body[data-text=wall] .work .part[data-part="The work"]>.made{margin-top:10px;white-space:normal}
+  body[data-text=wall] .work .part[data-part="The work"]>.made span{white-space:normal}
+
+  /* MARGIN: Swiss. The photograph on the left two thirds, one column of words hung from the top line, the quote on the floor. */
+  body[data-text=margin] .room.work:has(.part[data-part="The work"]:not([hidden])){grid-template-rows:auto minmax(0,1fr) auto auto}
+  body[data-text=margin] .room.work:has(.part[data-part="The work"]:not([hidden])) .plate{grid-column:1/3;grid-row:2/4;padding-top:0}
+  body[data-text=margin] .room.work:has(.part[data-part="The work"]:not([hidden])) .plate img{object-fit:contain;object-position:0 50%;-webkit-mask-image:none;mask-image:none;transform:none}
+  body[data-text=margin] .work .part[data-part="The work"]{grid-column:3;grid-row:1/4;align-self:stretch;display:flex;flex-direction:column;gap:20px;padding-top:6px}
+  body[data-text=margin] .work .part[data-part="The work"]>*{max-width:none}
+  body[data-text=margin] .work .part[data-part="The work"]>.made{order:-1;margin-bottom:14px}
+  body[data-text=margin] .work .part[data-part="The work"]>.made span{white-space:normal}
+  body[data-text=margin] .work .part[data-part="The work"]>p:not([class]){font-size:clamp(15px,1.25vw,19px)}
+  body[data-text=margin] .work .part[data-part="The work"]>.say{margin-top:auto;font-size:clamp(20px,1.9vw,28px)}
+
+  /* QUIET: the band, but small. The year is set as text, the photograph takes the room. */
+  body[data-text=quiet] .room.work{--band:clamp(128px,19vh,180px)}
+  body[data-text=quiet] .work .part[data-part="The work"]>.made b{font-size:15px;line-height:21px;letter-spacing:-.014em;margin:0}
+  body[data-text=quiet] .work .part[data-part="The work"]>.made{gap:0;font-size:13px;line-height:18px}
+  body[data-text=quiet] .work .part[data-part="The work"]>p:not([class]){font-size:15px;line-height:21px}
+  body[data-text=quiet] .work .part[data-part="The work"]>.say{font-size:19px;line-height:1.2}
+}
+
+/* QUIET, refined: the picture sits under the title with air above it, and the premiere lines recede behind the year */
+@media (min-width:860px){
+  body[data-text=quiet] .room.work:has(.part[data-part="The work"]:not([hidden])) .plate{grid-row:2;padding-top:18px}
+  body[data-text=quiet] .work .part[data-part="The work"]>.made span{opacity:.58}
+  body[data-text=quiet] .work .part[data-part="The work"]>.say a{opacity:.58}
+}
+@media (min-width:860px){body[data-text=quiet] .room.work{--band:clamp(184px,24vh,220px)}}
+@media (min-width:860px) and (max-width:1120px){body[data-text=quiet] .room.work{--band:228px}}
+@media (min-width:860px) and (max-height:700px){body[data-text=quiet] .room.work{--band:214px}}
+
+/* ---------- the artist: Shamel cut from his own photograph. Flat colour, square edge, on the page's centre line.
+   ?artist=sky (default) | stone | white | photo */
+.composition .cut,.composition .field{display:none}
+body:is([data-artist=sky],[data-artist=stone],[data-artist=blush],[data-artist=white]) .composition .photo:not(.cut){display:none}
+body:is([data-artist=sky],[data-artist=stone],[data-artist=blush],[data-artist=white]) .composition .cut{display:block;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0}
+body:is([data-artist=sky],[data-artist=stone],[data-artist=blush]) .composition .field{display:block;position:absolute;inset:0}
+body[data-artist=sky] .composition .field{background:#d3e3f0}
+body[data-artist=stone] .composition .field{background:#e7e5e0}
+body[data-artist=blush] .composition .field{background:#f0dcd5}
+.byname{font-size:15px;line-height:21px;letter-spacing:-.008em;margin-bottom:0}
+#artist .sign p:not(.byname){opacity:.58}
+@media (min-width:860px){
+  #artist .composition .cut{position:fixed;left:auto;width:58vw;top:-6vh;height:112%}
+  #artist .composition .field{position:fixed;inset:0 0 0 50vw}
+}
+@media (max-width:859px){#artist .composition .field{inset:0 calc(var(--edge) * -1)}}
+@media (prefers-color-scheme:dark){body[data-artist=sky] .composition .field{background:#101b26}body[data-artist=stone] .composition .field{background:#161614}}
+
+/* ---------- where the artist's words sit: ?label=title (default) | masthead | foot */
+@media (min-width:860px){
+  /* TITLE: the words hang from the title, as a subtitle; the foot of the page holds only the tabs */
+  body[data-label=title] #artist .sign{bottom:auto;top:-16px}
+  /* MASTHEAD: the title on the left, the words on the right, set flush against the centre line */
+  body[data-label=masthead] #artist .sign{position:fixed;bottom:auto;left:auto;right:calc(50vw + 24px);top:calc(var(--edge) + 11px);text-align:right}
+}
+@media (min-width:860px){body[data-label=title] #artist .part,body[data-label=title] #artist .composition{overflow:visible}}
+
+/* ---------- the artist's page, laid out on the 12-column grid: ?layout=title (as before) | name | roles
+   column 4 is where every title starts; the colour field begins at the column 7|8 line */
+.roles span{display:inline}
+@media (min-width:860px){
+  #artist{--col4:calc(var(--edge) + (100vw - 2 * var(--edge) - 24px) / 4 + 24px)}
+  body:is([data-layout=name],[data-layout=tiles],[data-layout=roles]) #artist .composition .field{inset:0 0 0 calc(var(--edge) + (100vw - 2 * var(--edge) - 24px) / 2 + 24px)}
+  body:is([data-layout=name],[data-layout=tiles],[data-layout=roles]) #artist .sign{position:fixed;left:var(--col4);right:auto;text-align:left}
+  body:is([data-layout=name],[data-layout=tiles],[data-layout=roles]) #artist .part,body:is([data-layout=name],[data-layout=tiles],[data-layout=roles]) #artist .composition{overflow:visible}
+  body:is([data-layout=name],[data-layout=tiles],[data-layout=roles]) #artist h2{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+
+  /* NAME: the name is the headline, two lines, from the top line of the page; the three roles sit small beneath it */
+  body[data-layout=name] #artist .sign{top:calc(var(--edge) - .12em);bottom:auto}
+  body[data-layout=name] .byname{font-size:clamp(52px,6.4vw,112px);line-height:.9;letter-spacing:-.05em;max-width:min-content;margin:0 0 30px -.04em}
+  body[data-layout=name] #artist .sign .roles{font-size:15px;line-height:21px}
+
+  /* ROLES: the three roles are the headline, stacked, standing on the foot of the page; the name is small above them */
+  body[data-layout=roles] #artist .sign{top:auto;bottom:calc(var(--edge) + 40px + 26px)}
+  body[data-layout=roles] .byname{font-size:15px;line-height:21px;margin:0 0 22px}
+  body[data-layout=roles] #artist .sign .roles{font-size:clamp(34px,4vw,68px);line-height:.98;letter-spacing:-.04em;opacity:1;color:inherit}
+  body[data-layout=roles] .roles span{display:block}
+  body[data-layout=roles] .roles i{display:none}
+  body[data-layout=roles] .roles br{display:none}
+  body[data-layout=roles] .roles span:last-child{font-size:15px;line-height:21px;letter-spacing:-.008em;margin-top:22px;opacity:.58}
+}
+
+/* ---------- after Ikko Tanaka: the name as a modular grid of flat letter-tiles (black, red, sky, stone). ?layout=tiles */
+.tiles{display:none}
+@media (min-width:860px){
+  body[data-layout=tiles] #artist .sign{top:var(--edge);bottom:auto}
+  body[data-layout=tiles] #artist .byname{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+  body[data-layout=tiles] #artist .tiles{display:block;--t:clamp(40px,4.6vw,76px);margin:0 0 30px;opacity:1;font-size:0;line-height:0}
+  body[data-layout=tiles] #artist .tiles .w{display:flex}
+  body[data-layout=tiles] #artist .tiles b{display:grid;place-items:center;width:var(--t);height:var(--t);font-weight:400;font-size:calc(var(--t) * .52);line-height:1;letter-spacing:0;text-transform:uppercase;background:var(--bg);color:var(--fg);font-family:inherit}
+  body[data-layout=tiles] #artist .tiles .w:nth-child(1) b:nth-child(1),body[data-layout=tiles] #artist .tiles .w:nth-child(1) b:nth-child(5),body[data-layout=tiles] #artist .tiles .w:nth-child(2) b:nth-child(2){background:var(--fg);color:var(--bg)}
+  body[data-layout=tiles] #artist .tiles .w:nth-child(1) b:nth-child(2),body[data-layout=tiles] #artist .tiles .w:nth-child(1) b:nth-child(6),body[data-layout=tiles] #artist .tiles .w:nth-child(2) b:nth-child(3){background:#cf2f1f;color:#fff}
+  body[data-layout=tiles] #artist .tiles .w:nth-child(1) b:nth-child(3),body[data-layout=tiles] #artist .tiles .w:nth-child(2) b:nth-child(4){background:#dedbd4;color:#000}
+  body[data-layout=tiles] #artist .tiles .w:nth-child(1) b:nth-child(4),body[data-layout=tiles] #artist .tiles .w:nth-child(2) b:nth-child(1),body[data-layout=tiles] #artist .tiles .w:nth-child(2) b:nth-child(5){background:#b9d0e4;color:#000}
+  body[data-layout=tiles] #artist .sign .roles{font-size:15px;line-height:21px}
+}
+
+/* ---------- after Ikko Tanaka's Noh poster: a flat red page, the portrait large, paper labels stuck on either side of the face
+   carrying what the site already says about him; his name stands vertical at the top right.   ?artist=poster */
+.poster,.vname{display:none}
+@media (min-width:860px){
+  body[data-artist=poster] #artist .cut,body[data-artist=poster] #artist .field,body[data-artist=poster] #artist .sign{display:none}
+  body[data-artist=poster] #artist h2{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+  body[data-artist=poster] #artist .poster{display:block;position:fixed;top:-9vh;height:150vh;aspect-ratio:1400/2105;right:calc(var(--edge) + (100vw - var(--edge) * 2 - 24px) * .25 / 3 + 40px);pointer-events:none}
+  body[data-artist=poster] #artist .poster img{display:block;width:100%;height:100%}
+  body[data-artist=poster] #artist .lab{position:absolute;left:var(--x);top:var(--y);transform:rotate(var(--r));font-style:normal;font-size:clamp(11px,1.05vw,15px);line-height:1.15;letter-spacing:-.01em;padding:.45em .7em .5em;color:#000;white-space:nowrap;background:#f2d12b}
+  body[data-artist=poster] #artist .lab.p{background:#f0a6c0}
+  body[data-artist=poster] #artist .lab.b{background:#a9c8df}
+  body[data-artist=poster] #artist .lab.g{background:#8fcf93}
+  body[data-artist=poster] #artist .lab.gr{background:#a8a8a6}
+  body[data-artist=poster] #artist .lab.n{background:#1c2a5e;color:#fff}
+  body[data-artist=poster] #artist .vname{display:block;position:fixed;top:var(--edge);right:var(--edge);writing-mode:vertical-rl;font-size:clamp(34px,4.4vw,72px);line-height:1;letter-spacing:-.04em;color:#000;font-weight:400;z-index:2}
+  body[data-artist=poster] #artist .vname small{display:inline-block;margin-top:0;margin-right:.45em;font-size:15px;line-height:1.3;letter-spacing:-.008em}
+  body[data-artist=poster] .pause{color:#fff}
+}
+body[data-artist=poster] .composition .photo{display:none}
+@media (min-width:860px){
+  body[data-artist=poster] #artist .poster{top:-7vh;height:136vh;right:auto;left:calc(var(--col4) + 7vw)}
+  body[data-artist=poster] #artist .vname small{margin-right:.9em}
+}
+@media (min-width:860px){
+  body[data-artist=poster] #artist .poster{height:auto;width:min(90vh,calc(100vw - var(--col4) - var(--edge) * 2 - 6vw));left:calc(var(--col4) + 2vw);top:-6vh}
+  body[data-artist=poster] #artist .vname small{display:none}
+}
+
+/* ---------- after Ikko Tanaka's kimono poster and Sharaku poster. ?artist=kimono | circles
+   a stage the height of the page, from column 4 to the right edge; the real portrait stands on it */
+.astage{display:none}
+@media (min-width:860px){
+  body:is([data-artist=kimono],[data-artist=circles]) #artist :is(.cut,.field,.sign,.poster,.vname){display:none}
+  body:is([data-artist=kimono],[data-artist=circles]) #artist h2{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+  body[data-artist=kimono] #artist .astage.kim,body[data-artist=circles] #artist .astage.cir{display:block;position:fixed;left:calc(var(--col4) + 15vw);right:0;top:0;bottom:0;overflow:hidden;pointer-events:none}
+  .astage .fig{position:absolute;left:50%;top:-9vh;height:130vh;width:auto;transform:translateX(-50%)}
+  .astage .defs{position:absolute}
+  /* kimono: grey ground, liquid black lobes holding letters in jewel colours */
+  .astage.kim{background:#b7b6bc}
+  .kim .goo{position:absolute;inset:0;filter:url(#goo)}
+  .kim .lobe{position:absolute;top:var(--y);width:var(--w);height:var(--h);background:#000;transform:translate(-50%,-50%)}
+  .kim .lobe.l,.kim .let.l{left:calc(15vh + var(--dx))}
+  .kim .lobe.r,.kim .let.r{left:calc(100% - 15vh + var(--dx))}
+  .kim .let{position:absolute;top:var(--y);transform:translate(-50%,-50%);font-style:normal;font-weight:700;font-size:var(--s);line-height:1;letter-spacing:-.05em;color:var(--c)}
+  /* circles: dark ground with grain; three flat discs, one in front of the figure */
+  .astage.cir{background:#45464b}
+  .astage.cir::after{content:'';position:absolute;inset:0;opacity:.16;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5  0 0 0 0 .5  0 0 0 0 .5  0 0 0 1.4 -.2'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+  .cir i{position:absolute;border-radius:50%}
+  .cir .c1{width:34vh;height:34vh;right:3vh;top:30vh;background:#c9703d}
+  .cir .c2{width:38vh;height:38vh;right:5vh;bottom:-4vh;background:#3f9fdc}
+  .cir .c3{width:56vh;height:56vh;left:-12vh;bottom:-14vh;background:#83983c}
+}
+
+/* ---------- black and white, the way a Brooklyn darkroom would print it. ?artist=still (black page, close-up, grain) | print (matted on white) */
+.bwp{display:none}
+@media (min-width:860px){
+  body:is([data-artist=still],[data-artist=print]) #artist :is(.photo,.cut,.field,.poster,.vname,.astage){display:none}
+  body:is([data-artist=still],[data-artist=print]) #artist .bwp{display:block;position:fixed;pointer-events:none}
+  body[data-artist=still] #artist .bwp{right:0;top:0;bottom:0;width:min(56vw,78vh)}
+  body[data-artist=still] #artist .bwfull,body[data-artist=print] #artist .bwclose{display:none}
+  body[data-artist=still] #artist .bwclose{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 20%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 9%);mask-image:linear-gradient(90deg,transparent,#000 9%)}
+  body[data-artist=print] #artist .bwp{right:calc(var(--edge) + 2vw);top:5.5vh;height:89vh}
+  body[data-artist=print] #artist .bwfull{display:block;height:100%;width:auto}
+  /* the one grain over everything, as if the whole page were on film */
+  body[data-artist=still]::after{content:'';position:fixed;inset:0;z-index:9;pointer-events:none;opacity:.11;mix-blend-mode:screen;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.6 -.55'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
+}
+@media (min-width:860px){
+  body[data-artist=print] #artist .bwp{width:calc(89vh * .6652)}
+  body[data-artist=print] #artist .bwfull{width:100%;height:100%;object-fit:cover}
+}
+
+/* ---------- ZENIT, second pass. The artist's room, in the site's own voice: the name is the room's title, set in the same
+   regular weight as every other title but at the scale of the wall; one diagonal, cut on the grid (u = one column);
+   the black photograph is the dark of the works pulled into the light of the people pages. No accent colour. */
+.zen{display:none}
+body[data-artist=zenit] #artist :is(.photo,.cut,.field,.poster,.vname,.astage,.bwp,.sign){display:none}
+body[data-artist=zenit] #artist h2{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+body[data-artist=zenit] #artist{--u:calc((100vw - 2 * var(--edge) - 24px) / 12);--col4:calc(var(--edge) + var(--u) * 3 + 24px)}
+body[data-artist=zenit] #artist .zen{display:block;position:fixed;pointer-events:none;overflow:hidden}
+body[data-artist=zenit] .zink{position:absolute;margin:0;font-weight:400;font-size:var(--ink);line-height:.86;letter-spacing:-.055em;color:var(--fg);white-space:nowrap}
+body[data-artist=zenit] .zink b{display:block;font-weight:400}
+body[data-artist=zenit] .zink.zw{color:#fff}
+body[data-artist=zenit] .zslab{position:absolute;inset:0;background:#000}
+body[data-artist=zenit] .zslab img{position:absolute;object-fit:cover;filter:contrast(1.04)}
+body[data-artist=zenit] .zcap{position:absolute;margin:0;text-align:left;font-size:14px;line-height:19px;color:var(--fg)}
+@media (min-width:860px){
+  body[data-artist=zenit] #artist .zen{left:var(--col4);right:0;top:0;bottom:0;--ink:clamp(64px,11.6vw,200px)}
+  body[data-artist=zenit] .zink{left:-.045em;top:calc(var(--edge) - .08em)}
+  body[data-artist=zenit] .zslab{clip-path:polygon(max(calc(var(--u) * 3.8),calc(var(--u) * 1.7 + 200px)) 0,100% 0,100% 100%,max(calc(var(--u) * 2.1),200px) 100%)}
+  body[data-artist=zenit] .zslab img{left:calc(var(--u) * 2.1);top:0;width:calc(100% - var(--u) * 2.1);height:100%;object-position:72% 12%}
+  body[data-artist=zenit] .zcap{left:0;bottom:calc(var(--edge) + 62px)}
+  body:has(#artist:not([hidden])) .pause{color:#fff;mix-blend-mode:normal}
+}
+@media (max-width:859px){
+  body[data-artist=zenit] #artist .zen{inset:0;z-index:0;--ink:calc((100vw - var(--edge) * 2) / 3.3)}
+  body[data-artist=zenit] .zink{left:calc(var(--edge) - .045em);top:calc(56px - .02em)}
+  body[data-artist=zenit] .zslab{clip-path:polygon(0 34%,100% 24%,100% 100%,0 100%)}
+  body[data-artist=zenit] .zslab img{left:0;bottom:0;width:100%;height:72%;object-position:60% 8%}
+  body[data-artist=zenit] .zcap{display:none}
+  body[data-artist=zenit] #artist:has(.part[data-part=Portrait]:not([hidden])) .parts{color:#fff}
+}
+/* the reveal: the print is laid in once, from the right; the name is already there. No loop. */
+@media (prefers-reduced-motion:no-preference){
+  body[data-artist=zenit] #artist .zslab{animation:zlay 1.3s cubic-bezier(.19,.72,0,1) .12s both}
+  body[data-artist=zenit] #artist .zink:not(.zw),body[data-artist=zenit] #artist .zcap{animation:zin .9s ease-out both}
+  @keyframes zin{from{opacity:0}to{opacity:1}}
+  @keyframes zlay{from{clip-path:polygon(100% 0,100% 0,100% 100%,100% 100%)}}
+}
+
+/* ---------- SIGNAL, quieter. Zenit's white page and diagonal; the name drawn as extended squared capitals (1962 on paper,
+   2000 on a screen) at the scale of a title, inverting against what is behind it; the whole photograph, so the two
+   stage lights hang in the black like moons. Nothing animates. ?artist=zenit returns the previous composition. */
+.sig{display:none}
+body[data-artist=signal] #artist :is(.photo,.cut,.field,.poster,.vname,.astage,.bwp,.sign,.zen){display:none}
+body[data-artist=signal] #artist h2{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}
+body[data-artist=signal] #artist{--u:calc((100vw - 2 * var(--edge) - 24px) / 12);--col4:calc(var(--edge) + var(--u) * 3 + 24px)}
+body[data-artist=signal] #artist .sig{display:block;position:fixed;pointer-events:none;overflow:hidden}
+body[data-artist=signal][data-name=mark] #artist .sig{isolation:isolate;background:var(--bg)}
+body[data-artist=signal] .sslab{position:absolute;inset:0;background:#000}
+body[data-artist=signal] .sframe{position:absolute}
+body[data-artist=signal] .sframe img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 0;filter:contrast(1.04);-webkit-mask-image:linear-gradient(#0000,#000 9%),linear-gradient(90deg,#0000,#000 9%);-webkit-mask-composite:source-in;mask-image:linear-gradient(#0000,#000 9%),linear-gradient(90deg,#0000,#000 9%);mask-composite:intersect}
+body[data-artist=signal] .smark{position:absolute;color:#fff;mix-blend-mode:difference;overflow:visible}
+body[data-artist=signal] .scap{position:absolute;margin:0;font-size:14px;line-height:19px;text-align:left;color:var(--fg)}
+/* the name is set as every other room sets its title; ?name=mark brings back the drawn capitals */
+body[data-artist=signal] .sname{position:absolute;margin:0;font-size:clamp(28px,2.6vw,40px);line-height:1.1;letter-spacing:-.022em;white-space:nowrap;color:var(--fg)}
+body[data-artist=signal][data-name=mark] .sname,body[data-artist=signal]:not([data-name=mark]) .smark{display:none}
+@media (min-width:860px){
+  body[data-artist=signal] #artist .sig{left:var(--col4);right:0;top:0;bottom:0;--w:calc(var(--u) * 5)}
+  body[data-artist=signal] .smark{left:0;top:calc(var(--edge) - var(--w) * 30 / 1060);width:var(--w);height:auto}
+  body[data-artist=signal][data-edge=diagonal] .sslab{clip-path:polygon(max(calc(var(--u) * 3.8),calc(var(--u) * 1.7 + 200px)) 0,100% 0,100% 100%,max(calc(var(--u) * 2.1),200px) 100%)}
+  body[data-artist=signal][data-edge=diagonal] .sframe{left:calc(var(--u) * 3.2);top:10vh;width:calc(100% - var(--u) * 3.2);height:100%}
+  body[data-artist=signal] .sname{left:0;top:calc(var(--edge) - 11px);line-height:44px}
+  body[data-artist=signal][data-edge=diagonal] .scap{left:0;bottom:calc(var(--edge) + 62px)}
+  /* a straight edge: the photograph at the full height of the page, the words level with his shoulder */
+  body[data-artist=signal][data-edge=straight] #artist .sig{--pw:min(73vh,calc(100vw - var(--col4) - 310px))}   /* a little nearer the words; both hands stay in */
+  body[data-artist=signal][data-edge=straight][data-crop=full] #artist .sig{--pw:min(66.52vh,calc(100vw - var(--col4) - 310px))}
+  body[data-artist=signal][data-edge=straight] .sslab{left:auto;width:var(--pw)}
+  body[data-artist=signal][data-edge=straight] .sframe{inset:0}
+  body[data-artist=signal][data-edge=straight] .sframe img{-webkit-mask-image:none;mask-image:none;object-position:50% 26%}
+  body[data-artist=signal][data-edge=straight] .scap{left:0;top:calc(max(100vh, var(--pw) * 1.5033) * .175 + 26vh - .66em);width:min(12em,calc(100% - var(--pw) - 32px));font-size:clamp(20px,1.9vw,28px);line-height:1.32;letter-spacing:-.018em}
+}
+@media (max-width:859px){
+  body[data-artist=signal] #artist .sig{inset:0;z-index:0;--w:calc((100vw - var(--edge) * 2) * .7)}
+  body[data-artist=signal] .smark{left:var(--edge);top:calc(60px - var(--w) * 30 / 1060);width:var(--w);height:auto}
+  body[data-artist=signal] .sslab{clip-path:polygon(0 22%,100% 12%,100% 100%,0 100%)}
+  body[data-artist=signal] .sframe{left:0;bottom:0;width:100%;height:82%}
+  body[data-artist=signal] .sname{left:var(--edge);top:calc(var(--edge) + 54px)}
+  body[data-artist=signal] .scap{display:none}
+  body[data-artist=signal] #artist:has(.part[data-part=Portrait]:not([hidden])) .parts{color:#fff}
+}
+
+/* the photograph, in its own colour by default; ?photo=bw for the black-and-white print */
+body[data-artist=signal][data-photo=colour] .sframe img.bw,body[data-artist=signal]:not([data-photo=colour]) .sframe img.col{display:none}
+body[data-artist=signal][data-photo=colour] .sslab{background:#04060b}
+@media (max-width:859px) and (max-height:600px){body[data-artist=signal] .sname{top:calc(var(--edge) + 40px)}}
+body[data-artist=signal]:has(#artist:not([hidden]) .part[data-part=Portrait]:not([hidden])) .pause{visibility:hidden}  /* nothing moves here, and it sat on a lamp */

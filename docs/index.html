@@ -1,547 +1,144 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<meta name="description" content="Shamel Pitts — artist, choreographer, founder of TRIBE. 2024 MacArthur Fellow, Doris Duke Artist, 2020 Guggenheim Fellow." />
+<meta charset="utf-8">
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#cf2f1f">
 <title>Shamel Pitts</title>
-<link rel="preconnect" href="https://fonts.googleapis.com" />
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@200;300;400;500&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="styles.css?v=95" />
+<link id="icon" rel="icon" href="data:,">
+<link rel="preload" as="image" href="assets/dancer-held.png?v=4">
+<link rel="preload" as="image" href="assets/dancer-held-motion.png?v=1">
+<script>
+// A trial of other colours: ?colour=blue or ?colour=green swaps every shade of the red for its counterpart.
+(() => {
+  const reds = ['#cf2f1f', '#b81c0c', '#e2766a', '#efb1a6', '#f7d8cf', '#f4b3a2', '#8f140c', '#4c0906'];
+  const others = {
+    blue:  ['#1f3fbf', '#14309f', '#6f86da', '#a9b8ea', '#d6ddf6', '#abc0f2', '#10267a', '#07133f'],
+    green: ['#0f6b4f', '#0a573f', '#5a9e86', '#9cc7b7', '#d1e7de', '#a3d1bf', '#08452f', '#042419'],
+  }[new URLSearchParams(location.search).get('colour')];
+  // ?jewel=pure: red, white and black only. #de3220 stands exactly as far from white as from black (4.6 to 1 each),
+  // and a screen that can show a deeper red than the web's usual gets the same balance, fully saturated.
+  const pure = new URLSearchParams(location.search).get('jewel') === 'pure';
+  window.hue = text => pure ? text.replaceAll('#cf2f1f', '#de3220') : others ? text.replace(/#[0-9a-f]{6}/g, x => others[reds.indexOf(x)] ?? x) : text;
+  window.wide = pure && matchMedia('(color-gamut: p3)').matches;
+  // The chosen look: pink between white and black, black words on white, threads without dots, pink following the movement.
+  // A link naming another trial (?jewel, ?tone, ?colour) shows that trial as it was; each choice can also be overridden.
+  const asked = new URLSearchParams(location.search);
+  const chosen = ['jewel', 'tone', 'colour'].some(k => asked.has(k)) ? {} : { guest: 'pink', text: 'black', raffia: 'pink' };
+  window.choice = key => asked.get(key) ?? chosen[key];
+  // black words wherever the ground is white
+  const blackWords = window.choice('text') === 'black';
+  window.lettering = (ground, ink) => blackWords && ground === '#ffffff' ? '#000000' : ink;
+  window.paint = colour => window.wide && colour === '#de3220' ? 'color(display-p3 .86 .15 .08)' : colour;
+  // ?tone=brick, oxblood or blush: red and its own lights and shades. No black, and no pure white beside it.
+  window.TONE = {
+    brick:   { red: '#b4473a', light: '#f4ebe2', dark: '#2b1213', trail: '#f4ebe2 #e8b9ab #cf8273 #8f352e #6b2726',
+               paper: '#8f352e #b4473a #cf8273 #e8b9ab #f4ded6', night: '#f4ebe2 #e8b9ab #b4473a #8f352e #5a1f20' },
+    oxblood: { red: '#6e1f24', light: '#efe0d6', dark: '#1f0a0c', trail: '#efe0d6 #d9a69b #b86a61 #9a4341 #4a1317',
+               paper: '#4a1317 #6e1f24 #a4524e #d9a69b #efe0d6', night: '#efe0d6 #d9a69b #9a4341 #6e1f24 #4a1317' },
+    blush:   { red: '#a83a30', light: '#f3e0d7', dark: '#2b1213', pale: true, trail: '#a83a30 #bd6054 #d08a7e #dfaea2 #e9c8bd',
+               paper: '#fbf3ee #f3e0d7 #e8b9ab #cf8273 #7e2a24', night: '#f3e0d7 #e8b9ab #a83a30 #8f352e #5a1f20' },
+  }[new URLSearchParams(location.search).get('tone')];
+})();
+</script>
+<style>
+  @view-transition{navigation:auto}
+  ::view-transition-old(root),::view-transition-new(root){animation-duration:.6s;animation-timing-function:ease}
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{height:100%;overflow:hidden;background:#cf2f1f}
+  @media (prefers-color-scheme:dark){html,body{background:#000}}
+  body{font:400 17px/22px 'Helvetica Neue',Helvetica,Arial,sans-serif;letter-spacing:-.008em;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+  .world{--edge:24px;position:fixed;inset:0;color:var(--ink);background:var(--ground)}
+  canvas,.world>svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+  a,button{color:inherit;text-decoration:none;font:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  a:focus-visible,button:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+  h1{position:absolute;left:var(--edge);top:24px;font:inherit}
+  .next{position:absolute;left:var(--edge);bottom:67px;font-size:14px;line-height:19px}
+  .choose{position:absolute;left:var(--edge);bottom:15.5px;display:flex;column-gap:26px;font-size:14px;line-height:19px}
+  .choose span{display:flex;gap:11px}
+  .choose button{min-height:36px;opacity:.5}
+  .choose [aria-pressed="true"],.choose [data-pause]{opacity:1}
+  .over{position:absolute;inset:0;color:var(--on)}
+  .huge .choose{visibility:hidden}
+  /* the index unfolds from the name: no panel, no box; each line arrives as the dancer moves, with its two moments just behind */
+  .menu{--edge:24px;position:fixed;z-index:2;left:var(--edge);top:78px;line-height:32px;cursor:default;visibility:hidden;opacity:0;transition:opacity .18s,visibility 0s .18s}
+  .menu ul{list-style:none}
+  .menu ul+ul{margin-top:24px}
+  .menu a{display:inline-block;padding-right:24px}
+  .menu a:hover{opacity:.6}
+  .open .menu{visibility:visible;opacity:1;transition:none}
+  .open .menu li{animation:arrive .6s cubic-bezier(.2,.7,.2,1) calc(var(--n) * 26ms) backwards}
+  .still .menu li{animation:none!important}
+  .still .menu,.still .next,.still .choose{transition:none!important}
+  @keyframes arrive{from{opacity:0;transform:translateX(-16px);text-shadow:-9px 0 var(--before),-18px 0 var(--further)} 35%{opacity:1} to{transform:none;text-shadow:0 0 transparent,0 0 transparent}}
+  /* on a narrow screen: the words that cross the dancer change colour there. ?menu=alone: the index by itself */
+  .knock{position:fixed;inset:0;z-index:3;pointer-events:none;visibility:hidden;clip-path:inset(50%)}
+  .alone .world canvas{visibility:hidden}
+  .next,.choose{transition:opacity .2s}
+  h1 a{display:inline-block;padding:11px 20px 11px 0;margin:-11px 0}
+  .dot h1 a::after{content:'';display:inline-block;width:5px;height:5px;margin-left:9px;border-radius:50%;background:currentColor;vertical-align:middle}
+  @media (prefers-reduced-motion:reduce){.open #menu li{animation:none}}
+  @media (min-aspect-ratio:23/20){.world{--edge:4vw} h1{top:4vw} .next{bottom:4vw} .choose{left:auto;right:4vw;bottom:calc(4vw - 8.5px)} .menu{--edge:4vw;top:calc(4vw + 72px)}}
+  @media not all and (min-aspect-ratio:23/20){.open .next,.open .choose{opacity:0;pointer-events:none}}
+</style>
 </head>
-<body>
-
-<header class="nav">
-  <div class="nav__identity">
-    <a href="#intro" class="nav__brand" data-view-link="intro" aria-label="Shamel Pitts — home">Shamel Pitts</a>
-    <a href="#tribe" class="nav__brand nav__brand--tribe" data-view-link="tribe">TRIBE</a>
+<body aria-label="Shamel Pitts. Click or tap to change the picture.">
+<nav id="menu" class="menu" aria-label="Index"><ul><li style="--n:0"><a href="works.html#marks">Marks of RED</a></li><li style="--n:1"><a href="works.html#touch">Touch of RED</a></li><li style="--n:2"><a href="works.html#black-hole">Black Hole</a></li><li style="--n:3"><a href="works.html#black-velvet">Black Velvet</a></li><li style="--n:4"><a href="works.html#black-box">Black Box</a></li></ul><ul><li style="--n:5"><a href="works.html#artist">The artist</a></li><li style="--n:6"><a href="works.html#tribe">TRIBE</a></li><li style="--n:7"><a href="works.html#dates">Performances</a></li><li style="--n:8"><a href="works.html#press">Press</a></li><li style="--n:9"><a href="works.html#contact">Contact</a></li></ul></nav>
+<template id="words">
+  <h1><a href="works.html" aria-controls="menu" aria-expanded="false">Shamel Pitts</a></h1>
+  <div class="next">
+    <a href="https://lincolncenter.org/series/lincoln-center-presents/shamel-pitts-or-tribe" target="_blank" rel="noopener">Marks of RED</a>
+    <p>Lincoln Center, 17–18 January 2027</p>
   </div>
-  <div class="nav__row">
-    <nav class="nav__links" aria-label="Primary"><!-- rendered by router.js --></nav>
-    <select class="nav__select" aria-label="Primary section"><!-- rendered by router.js --></select>
-    <button class="theme-toggle" type="button" aria-label="Switch to day mode" aria-pressed="false">
-      <span class="theme-toggle__icon" aria-hidden="true"></span>
-    </button>
-  </div>
-</header>
-
-<main class="stage">
-
-  <!-- INTRO (default landing — wave field is the entire experience) -->
-  <section class="view" data-view="intro">
-    <div class="intro__motion-shell" aria-hidden="true">
-      <video
-        class="intro__motion"
-        src="assets/oxblood_clean.mp4"
-        autoplay
-        muted
-        loop
-        playsinline
-        preload="auto"
-      ></video>
-    </div>
-    <div class="intro__dancer-pair" aria-hidden="true">
-      <canvas id="dancer-dots" class="intro__dots intro__dots--primary"></canvas>
-      <canvas id="dancer-dots-mirror" class="intro__dots intro__dots--mirror"></canvas>
-    </div>
-    <p class="intro__signature" aria-hidden="true">SHAMEL PITTS</p>
-  </section>
-
-  <!-- WORKS (two series links) -->
-  <section class="view" data-view="works">
-    <div class="series-choice">
-      <canvas class="works-backdrop" aria-hidden="true"></canvas>
-      <a href="#red-series" data-view-link="red-series" class="series-tile">
-        <h2 class="series-tile__title">The <span class="series-tile__accent">Red</span> Series</h2>
-      </a>
-      <span class="series-divider" aria-hidden="true"></span>
-      <a href="#black-trilogy" data-view-link="black-trilogy" class="series-tile">
-        <h2 class="series-tile__title">The <span class="series-tile__black">Black</span> Trilogy</h2>
-      </a>
-    </div>
-  </section>
-
-  <!-- RED SERIES (sub-view) -->
-  <section class="view" data-view="red-series">
-    <a href="#works" data-view-link="works" class="view__back">← Back to Works</a>
-    <h2 class="view__label">The Red Series</h2>
-
-    <article class="work">
-      <h3 class="work__title">Marks of <em>RED</em></h3>
-      <p class="work__credits">World premiere · Walker Art Center, Minneapolis</p>
-      <p class="work__line">An Afrofuturistic meditation on the womb space — divining the effect that memory has on our experiences, senses, bodies, and imaginative possibilities. A new architecture of light, surface, and rite.</p>
-    </article>
-
-    <article class="work">
-      <h3 class="work__title">Touch of <em>RED</em></h3>
-      <p class="work__credits">Premiere · Jacob's Pillow, Doris Duke Theatre</p>
-      <p class="work__line">A boxing ring becomes a stage. Two bodies — weighted with masculinity and grief — find rebirth inside its rope. Forged in the sweaty heat of physical closeness, in souls laid bare in a fraught arena illuminated by scarlet light.</p>
-    </article>
-  </section>
-
-  <!-- BLACK TRILOGY (sub-view) -->
-  <section class="view" data-view="black-trilogy">
-    <a href="#works" data-view-link="works" class="view__back">← Back to Works</a>
-    <h2 class="view__label">The Black Trilogy</h2>
-
-    <article class="work">
-      <h3 class="work__title">Black Hole <span class="work__sub">— Trilogy and Triathlon</span></h3>
-      <p class="work__credits">Concluding chapter</p>
-      <p class="work__line">Three bodies. One gravity. <em>Black Hole</em> closes the trilogy as a collective reckoning — a triathlon of endurance, of cosmology, of arrival. <em>"Apparitions of haunting beauty."</em> — Fjord Review.</p>
-    </article>
-
-    <article class="work">
-      <h3 class="work__title">Black Velvet <span class="work__sub">— Architectures and Archetypes</span></h3>
-      <p class="work__credits">New York premiere · with Mirelle Martins</p>
-      <p class="work__line">A duet of sculpted geometries between Pitts and Brazilian artist Mirelle Martins. <em>"A haunting duet."</em> — The New York Times.</p>
-    </article>
-
-    <article class="work">
-      <h3 class="work__title">Black Box <span class="work__sub">— Little Black Book of RED</span></h3>
-      <p class="work__credits">Solo · the beginning of the cycle</p>
-      <p class="work__line">A solo of spoken word, evocative lighting, and video. A personal, poetic narrative on the search for identity and survival amidst impermanence.</p>
-    </article>
-  </section>
-
-  <!-- BIO -->
-  <section class="view" data-view="bio">
-    <div class="bio">
-      <figure class="bio__portrait">
-        <img class="bio__portrait-source" src="assets/pitts_2024_hi-res-download_4.jpg" alt="Portrait of Shamel Pitts" />
-      </figure>
-
-      <div class="bio__content">
-        <p class="bio__lead">
-          Shamel Pitts is a Brooklyn-born artist, choreographer, and performer — founder and
-          artistic director of <a href="#tribe" data-view-link="tribe">TRIBE</a>, an
-          Afrofuturistic multidisciplinary arts collective. He trained at LaGuardia High School,
-          Alvin Ailey, and The Juilliard School, performed seven years with Batsheva Dance Company under Ohad Naharin, and is
-          the originator of the Black Trilogy and the ongoing Red Series.
-        </p>
-
-        <dl class="bio__honors">
-          <div>
-            <dt>2026</dt>
-            <dd>United States Artists Fellow</dd>
-          </div>
-          <div>
-            <dt>2024</dt>
-            <dd>MacArthur Fellow &nbsp;·&nbsp; Doris Duke Artist &nbsp;·&nbsp; Bessie&nbsp;Award, Outstanding Choreographer</dd>
-          </div>
-          <div>
-            <dt>2020</dt>
-            <dd>Guggenheim Fellow</dd>
-          </div>
-          <div>
-            <dt>2018</dt>
-            <dd>Princess Grace Award</dd>
-          </div>
-          <div>
-            <dt>Faculty</dt>
-            <dd>Juilliard &nbsp;·&nbsp; Princeton &nbsp;·&nbsp; NYU &nbsp;·&nbsp; Wesleyan</dd>
-          </div>
-        </dl>
-      </div>
-    </div>
-  </section>
-
-  <!-- TRIBE -->
-  <section class="view" data-view="tribe">
-    <div class="tribe">
-      <p class="tribe__mission">
-        To cultivate a space of discovery and a platform for artists — most specifically
-        <em>artists of color</em> — with huge inspiration from the Afrofuturism movement.
-      </p>
-
-      <div class="tribe__grid">
-        <div class="tribe__about">
-          <p>
-            A Brooklyn-based 501(c)(3) multidisciplinary arts collective founded in December 2019 by
-            MacArthur Fellow Shamel Pitts. TRIBE makes multisensory works in which
-            movement, choreography, lighting, video mapping, poetry, cinematography, costume, and music
-            move as one body with the performers.
-          </p>
-          <p>
-            <a class="tribe__site" href="https://www.itsatribe.org/" target="_blank" rel="noopener">Visit TRIBE's website →</a>
-          </p>
-        </div>
-
-        <ul class="tribe__team">
-          <li><span class="tribe__name">Shamel Pitts</span><span class="tribe__role">Founder, Artistic Director</span></li>
-          <li><span class="tribe__name">Mirelle Martins</span><span class="tribe__role">Creative Director, Founding Artist</span></li>
-          <li><span class="tribe__name">Brittany Wilson</span><span class="tribe__role">Managing Director</span></li>
-          <li><span class="tribe__name">Eric Umble</span><span class="tribe__role">Development Director</span></li>
-          <li><span class="tribe__name">E Katrina Lewis</span><span class="tribe__role">Artistic Administrator</span></li>
-          <li><span class="tribe__name">Sarai Frazier</span><span class="tribe__role">Artistic Production Manager · Lighting Designer</span></li>
-        </ul>
-      </div>
-    </div>
-  </section>
-
-  <!-- SCHEDULE -->
-  <section class="view" data-view="schedule">
-    <ol class="schedule">
-      <li>
-        <a href="https://www.newvictory.org/events/2627-live-performance-new-victory-dance-program-a" target="_blank" rel="noopener" class="schedule__row">
-          <span class="schedule__date">July 15, 2026</span>
-          <span class="schedule__title">Black Hole · excerpt</span>
-          <span class="schedule__venue">New Victory Theater · New York ↗</span>
-        </a>
-      </li>
-      <li>
-        <a href="https://ums.org/performance/shamel-pitts-tribe-marks-of-red/" target="_blank" rel="noopener" class="schedule__row">
-          <span class="schedule__date">October 3–4, 2026</span>
-          <span class="schedule__title">Marks of RED</span>
-          <span class="schedule__venue">UMS Power Center · Ann Arbor ↗</span>
-        </a>
-      </li>
-      <li>
-        <a href="https://cap.ucla.edu/event/shamel-pitts-tribe" target="_blank" rel="noopener" class="schedule__row">
-          <span class="schedule__date">February 27, 2027</span>
-          <span class="schedule__title">Marks of RED</span>
-          <span class="schedule__venue">UCLA Center for the Art of Performance, Royce Hall · Los Angeles ↗</span>
-        </a>
-      </li>
-      <li>
-        <a href="https://itsatribe.org/events/" target="_blank" rel="noopener" class="schedule__row">
-          <span class="schedule__date">Full calendar</span>
-          <span class="schedule__title">All performances &amp; workshops</span>
-          <span class="schedule__venue">itsatribe.org/events ↗</span>
-        </a>
-      </li>
-    </ol>
-  </section>
-
-  <!-- PRESS -->
-  <section class="view" data-view="press">
-    <ul class="press">
-      <li>
-        <a href="https://www.northrop.umn.edu/learn-engage/blog/shamel-pitts-touch-red-knockout-power-vulnerability" target="_blank" rel="noopener">
-          <blockquote>It set all my nerves on fire, still burning as I recall the experience.</blockquote>
-          <cite>Northrop, 2025 <span>· Touch of RED</span></cite>
-        </a>
-      </li>
-      <li>
-        <a href="https://lampoonmagazine.com/tribe-shamel-pitts-touch-of-red-doris-duke-theatre-boxing-masculinity-afrofuturism/" target="_blank" rel="noopener">
-          <blockquote>Sets the ring on fire.</blockquote>
-          <cite>Lampoon Magazine, 2025 <span>· Touch of RED</span></cite>
-        </a>
-      </li>
-      <li>
-        <a href="https://fjordreview.com/blogs/all/black-hole-trilogy-triathlon" target="_blank" rel="noopener">
-          <blockquote>Apparitions of haunting beauty.</blockquote>
-          <cite>Fjord Review, 2022 <span>· Black Hole</span></cite>
-        </a>
-      </li>
-      <li>
-        <a href="https://artsfuse.org/287083/dance-review-shamel-pitts-black-hole-moving-into-a-space-beyond-our-own/" target="_blank" rel="noopener">
-          <blockquote>Moving into a space beyond our own.</blockquote>
-          <cite>The Arts Fuse, 2022 <span>· Black Hole</span></cite>
-        </a>
-      </li>
-      <li>
-        <a href="https://shamelpitts.com/blackvelvet/" target="_blank" rel="noopener">
-          <blockquote>A haunting duet.</blockquote>
-          <cite>The New York Times, 2019 <span>· Black Velvet</span></cite>
-        </a>
-      </li>
-    </ul>
-    <p class="press__more">
-      <a href="#press-archive" data-view-link="press-archive">Full press archive →</a>
-    </p>
-  </section>
-
-  <!-- PRESS ARCHIVE (sub-view) -->
-  <section class="view" data-view="press-archive">
-    <a href="#press" data-view-link="press" class="view__back">← Back to Press</a>
-    <h2 class="view__label">Press Archive</h2>
-
-    <ol class="archive">
-      <li>
-        <a href="https://bessies.org/the-bessies-announce-recipients-of-2024-2025-new-york-dance-and-performance-awards/" target="_blank" rel="noopener">
-          <span class="archive__date">2026</span>
-          <span class="archive__source">The Bessie Awards</span>
-          <span class="archive__title">Recipients of the 2024 &amp; 2025 New York Dance and Performance Awards ↗</span>
-        </a>
-      </li>
-      <li>
-        <a href="https://arts.princeton.edu/news/2026/01/lewis-center-faculty-fellows-and-guest-artists-win-2024-2025-bessie-awards/" target="_blank" rel="noopener">
-          <span class="archive__date">2026</span>
-          <span class="archive__source">Lewis Center for the Arts, Princeton</span>
-          <span class="archive__title">Faculty, Fellows, and Guest Artists Win 2024 &amp; 2025 Bessie Awards ↗</span>
-        </a>
-      </li>
-      <li>
-        <a href="https://www.walkerart.org/press-releases/shamel-pitts-tribe-presents-an-afrofuturist-meditation-on-black-embodiment-in-marks-of-red/" target="_blank" rel="noopener">
-          <span class="archive__date">2026</span>
-          <span class="archive__source">Walker Art Center</span>
-          <span class="archive__title">An Afrofuturist Meditation on Black Embodiment in Marks of RED ↗</span>
-        </a>
-      </li>
-      <li>
-        <a href="https://danceartjournal.com/2026/03/25/shamel-pitts-on-new-work-marks-of-red/" target="_blank" rel="noopener">
-          <span class="archive__date">2026</span>
-          <span class="archive__source">Dance Art Journal</span>
-          <span class="archive__title">Shamel Pitts on new work Marks of RED ↗</span>
-        </a>
-      </li>
-      <li>
-        <a href="https://www.northrop.umn.edu/learn-engage/blog/power-red-shamel-pitts-and-tribe-partnership-walker-and-northrop-2026" target="_blank" rel="noopener">
-          <span class="archive__date">2026</span>
-          <span class="archive__source">Northrop</span>
-          <span class="archive__title">The Power of RED: TRIBE's partnership with the Walker and Northrop ↗</span>
-        </a>
-      </li>
-      <li>
-        <a href="https://lampoonmagazine.com/tribe-shamel-pitts-touch-of-red-doris-duke-theatre-boxing-masculinity-afrofuturism/" target="_blank" rel="noopener">
-          <span class="archive__date">2025</span>
-          <span class="archive__source">Lampoon Magazine</span>
-          <span class="archive__title">Shamel Pitts sets the ring on fire — Touch of RED at Jacob's Pillow ↗</span>
-        </a>
-      </li>
-      <li>
-        <a href="https://www.northrop.umn.edu/learn-engage/blog/shamel-pitts-touch-red-knockout-power-vulnerability" target="_blank" rel="noopener">
-          <span class="archive__date">2025</span>
-          <span class="archive__source">Northrop</span>
-          <span class="archive__title">Touch of RED — the knockout power of vulnerability ↗</span>
-        </a>
-      </li>
-      <li>
-        <a href="https://www.northrop.umn.edu/events/performance-preview-shamel-pitts-choreographer-2025" target="_blank" rel="noopener">
-          <span class="archive__date">2025</span>
-          <span class="archive__source">Northrop · Kristen Brogden, in conversation</span>
-          <span class="archive__title">Performance Preview with Shamel Pitts ↗</span>
-        </a>
-      </li>
-      <li>
-        <a href="https://www.macfound.org/fellows/class-of-2024/shamel-pitts" target="_blank" rel="noopener">
-          <span class="archive__date">2024</span>
-          <span class="archive__source">MacArthur Foundation</span>
-          <span class="archive__title">2024 MacArthur Fellow — Shamel Pitts ↗</span>
-        </a>
-      </li>
-      <li>
-        <a href="https://tntribune.com/oz-arts-presents-internationally-acclaimed-choreographer-shamel-pitts-and-his-company-tribe-in-their-award-winning-production-black-hole-trilogy-and-triathlon/" target="_blank" rel="noopener">
-          <span class="archive__date">2024</span>
-          <span class="archive__source">The Tennessee Tribune</span>
-          <span class="archive__title">OZ Arts presents Shamel Pitts and TRIBE in Black Hole ↗</span>
-        </a>
-      </li>
-      <li>
-        <a href="https://www.northrop.umn.edu/learn-engage/blog/featured-facts-shamel-pitts" target="_blank" rel="noopener">
-          <span class="archive__date">2023</span>
-          <span class="archive__source">Northrop</span>
-          <span class="archive__title">From Brooklyn to Black Holes: Five Facts about Shamel Pitts ↗</span>
-        </a>
-      </li>
-      <li>
-        <a href="https://fjordreview.com/blogs/all/black-hole-trilogy-triathlon" target="_blank" rel="noopener">
-          <span class="archive__date">2022</span>
-          <span class="archive__source">Fjord Review · Karen Greenspan</span>
-          <span class="archive__title">Beauty in Blackness — Black Hole ↗</span>
-        </a>
-      </li>
-      <li>
-        <a href="https://artsfuse.org/287083/dance-review-shamel-pitts-black-hole-moving-into-a-space-beyond-our-own/" target="_blank" rel="noopener">
-          <span class="archive__date">2022</span>
-          <span class="archive__source">The Arts Fuse</span>
-          <span class="archive__title">Dance Review — Black Hole, moving into a space beyond our own ↗</span>
-        </a>
-      </li>
-      <li>
-        <a href="https://www.artsatl.org/shamel-pitts-on-the-u-s-premiere-of-black-hole-at-historic-rhodes-theatre/" target="_blank" rel="noopener">
-          <span class="archive__date">2022</span>
-          <span class="archive__source">ARTS ATL</span>
-          <span class="archive__title">Q&amp;A: Shamel Pitts on the U.S. premiere of Black Hole ↗</span>
-        </a>
-      </li>
-      <li>
-        <a href="https://fjordreview.com/blogs/all/shamel-pitts-part-of-the-tribe" target="_blank" rel="noopener">
-          <span class="archive__date">2020</span>
-          <span class="archive__source">Fjord Review</span>
-          <span class="archive__title">Shamel Pitts, Part of the TRIBE ↗</span>
-        </a>
-      </li>
-      <li>
-        <a href="https://shamelpitts.com/shamel-pitts-on-coming-home/" target="_blank" rel="noopener">
-          <span class="archive__date">2019</span>
-          <span class="archive__source">The New York Times</span>
-          <span class="archive__title">Shamel Pitts on Coming Home — leaving Batsheva for Brooklyn ↗</span>
-        </a>
-      </li>
-      <li>
-        <a href="https://shamelpitts.com/blackvelvet/" target="_blank" rel="noopener">
-          <span class="archive__date">2019</span>
-          <span class="archive__source">The New York Times</span>
-          <span class="archive__title">"A haunting duet" — review of Black Velvet ↗</span>
-        </a>
-      </li>
-      <li>
-        <a href="https://interviewenlair.com/shamel-pitts-black-velvet/" target="_blank" rel="noopener">
-          <span class="archive__date">2019</span>
-          <span class="archive__source">Interview en l'air</span>
-          <span class="archive__title">Shamel Pitts — Black Velvet ↗</span>
-        </a>
-      </li>
-      <li>
-        <a href="https://en.wikipedia.org/wiki/Shamel_Pitts" target="_blank" rel="noopener">
-          <span class="archive__date">Wiki</span>
-          <span class="archive__source">Wikipedia</span>
-          <span class="archive__title">Shamel Pitts ↗</span>
-        </a>
-      </li>
-    </ol>
-  </section>
-
-  <!-- SUPPORT -->
-  <section class="view" data-view="support">
-    <div class="support">
-      <div class="support__credits">
-        <div>
-          <h3 class="support__label">Patrons</h3>
-          <ul class="support__list">
-            <li>Ohad Naharin</li>
-            <li>Marcel Przymusinski</li>
-            <li>Sasha Kipka</li>
-          </ul>
-        </div>
-        <div>
-          <h3 class="support__label">Institutions</h3>
-          <ul class="support__list">
-            <li>New York Foundation for the Arts</li>
-            <li>MacArthur Foundation</li>
-            <li>Princess Grace Foundation</li>
-            <li>Foundation for Contemporary Arts</li>
-            <li>Trust for Mutual Understanding</li>
-            <li>Batsheva Dance Company</li>
-            <li>DOCK 11 — EDEN Studios</li>
-            <li>gloATL — Tanz Farm</li>
-            <li>PearlArts Studios</li>
-            <li>Derida Dance Center</li>
-          </ul>
-        </div>
-        <p class="support__more">
-          <a href="#supporters" data-view-link="supporters">See all supporters →</a>
-        </p>
-      </div>
-
-      <div class="support__lead">
-        <p class="support__hero">The work travels because you carry it.</p>
-        <p>
-          Shamel Pitts &amp; TRIBE produce original multidisciplinary works with artists from across
-          the diaspora. Contributions support new commissions, education, and the touring of existing
-          work.
-        </p>
-        <p><a class="cta" href="mailto:info@itsatribe.org?subject=Supporting%20TRIBE">Become a patron →</a></p>
-      </div>
-    </div>
-  </section>
-
-  <!-- SUPPORTERS (sub-view of support) -->
-  <section class="view" data-view="supporters">
-    <a href="#support" data-view-link="support" class="view__back">← Back to Thanks</a>
-    <h2 class="view__label">Acknowledgments</h2>
-
-    <div class="ack">
-      <section class="ack__block">
-        <h3 class="ack__label">Patrons</h3>
-        <ul class="ack__patrons">
-          <li>Ohad Naharin</li>
-          <li>Marcel Przymusinski</li>
-          <li>Sasha Kipka</li>
-        </ul>
-      </section>
-
-      <section class="ack__block">
-        <h3 class="ack__label">Institutions</h3>
-        <ul class="ack__institutions">
-          <li>New York Foundation for the Arts</li>
-          <li>MacArthur Foundation</li>
-          <li>Princess Grace Foundation</li>
-          <li>Foundation for Contemporary Arts</li>
-          <li>Trust for Mutual Understanding</li>
-          <li>Batsheva Dance Company</li>
-          <li>DOCK 11 — EDEN Studios</li>
-          <li>gloATL — Tanz Farm</li>
-          <li>PearlArts Studios</li>
-          <li>Derida Dance Center</li>
-        </ul>
-      </section>
-
-      <section class="ack__block">
-        <h3 class="ack__label">Supporters</h3>
-        <ul class="ack__supporters">
-          <li>Adam Potrykus</li><li>Alexander Andison</li><li>Alexander Jolicouer</li><li>Alexandra Wells</li><li>Alicia Pobega</li><li>Aline Paz</li><li>Alvin Glover</li><li>Amos Avnon</li><li>Andre Bezerra</li><li>Anna Long</li><li>Anna Reyes</li><li>Annika Sheaf</li><li>Anya Pev</li><li>Ariel Angel</li><li>Armando Araujo</li><li>Ashley Menestrina</li>
-          <li>Doug</li>
-          <li>E Katrina Lewis</li><li>Eira Glover</li><li>Emil Kang</li><li>Erez Berger</li><li>Erick Rosa</li><li>Ezio de Castro</li>
-          <li>Fabio Barbato</li><li>Felipe Fleury</li><li>Fernanda Loredo</li>
-          <li>Gabriel Gontijo</li><li>Gai Behar</li><li>Galit Reich</li><li>Gerard X. Reyes</li><li>Graziela Bastos</li><li>Guilherme Moreira</li><li>Gustavo de Lacerda</li><li>Guy Shomroni</li>
-          <li>Hai Zoaretz</li><li>Helena Brandi</li><li>Helene Ducos Bourgeois</li><li>Hsin-Yi Hsiang</li><li>Humberto Cunha</li>
-          <li>Ian Robinson</li><li>Ines Bogea</li><li>Iris Ruttenberg</li><li>Irit Neeman</li><li>Itai Zwecker</li><li>Itamar Stern</li><li>Ivan Franco</li><li>Iyar Elezra</li>
-          <li>Jada Williams</li><li>Jaja Taylor</li><li>James Viveiros</li><li>Jhonny Mathews</li><li>Jin Young Won</li><li>Joana Franco</li><li>Joana Hotte</li><li>Joao Sprovieri</li><li>Jorge Brivilati</li><li>Joshua Antoine</li><li>Joy Marie Thompson</li><li>Juliana Froelich</li>
-          <li>Keren Lurie Pardes</li><li>Kevin Petite</li><li>Kobie Flashman</li>
-          <li>Lars-Uwe Luther</li><li>Laura Tarrish</li><li>Leo Lerus</li><li>Leonardo Assad</li><li>Lia Bezerra</li><li>Liliane Grammont</li><li>Litty Lev Cohen</li><li>Liya Geldman</li><li>Louis Corrigan</li><li>Luiz Roberto</li><li>Lygia Young</li>
-          <li>Margie Gillis</li><li>Mariana Gatti</li><li>Marion Talan</li><li>Mario Rabelo</li><li>Markelly Martins</li><li>Matan David</li><li>Max Makowski</li><li>Memory Keeper</li><li>Michele McCoy</li><li>Michelle Brugal</li><li>Michelle Mathesius</li><li>Miki &amp; Etty Kenny</li><li>Mirna Nogueira</li>
-          <li>Nabil Carone</li><li>Nana Yaa Poku</li><li>Nat Irvin</li><li>Nev Schulman</li><li>Nicole Beharie</li><li>Nicole Krauss</li><li>Nigel Campbell</li><li>Noa Paran</li><li>Noya Neeman</li>
-          <li>Olivia Cho Lund</li>
-          <li>Peggy Baker</li><li>Penny Frank</li>
-          <li>Rachel Osborne</li><li>Raoni Leao</li><li>Raphael Franzini</li><li>Raquel Miranda</li><li>Ravid Kahalani</li><li>Ravid Sevil</li><li>Rick Smith</li><li>Risa Steinberg</li><li>Robin Mathes</li><li>Rodolfo Borges</li><li>Rodrigo Borges</li><li>Roger Prince</li><li>Ronan Sato</li><li>Roslyn Anderson</li>
-          <li>Saar Harari</li><li>Salomao Diniz</li><li>Sean Howe</li><li>Sebastian Abarbanel</li><li>Sharon Booth</li><li>Sharon Eyal</li><li>Sidra Bell</li><li>Stav Struz</li><li>Stephanie Amurao</li><li>Stephen Weinstock</li><li>Susana Yamaguchi</li>
-          <li>Tanner Ryan</li><li>Taryn Kaschock Russell</li><li>Thiago Correia</li><li>Thomas Lee Irvin</li><li>Tomer Heymann</li><li>Tushrik Fredericks</li>
-          <li>Ulysses Owens, Jr.</li><li>Umi Akiyoshi</li>
-          <li>Valaria Murria</li><li>Valerie Jerome</li><li>Vanesa Garcia</li><li>Vitor Reis</li><li>Vitor Veras</li>
-          <li>Wojtek Baczynski</li>
-          <li>Yuasha Sorzano</li><li>Yuri Zhukov</li><li>Yuval Moyal</li>
-          <li>Zanthea Taylor</li>
-        </ul>
-      </section>
-
-      <p class="ack__note">
-        With gratitude — and with the awareness that any list is partial. To be added or corrected:
-        <a href="mailto:info@itsatribe.org?subject=Acknowledgments">info@itsatribe.org</a>.
-      </p>
-    </div>
-  </section>
-
-  <!-- CONTACT -->
-  <section class="view" data-view="contact">
-    <div class="contact-frame">
-      <p class="contact__hero">Let's begin something.</p>
-
-      <ul class="contact">
-        <li>
-          <p class="contact__label">General</p>
-          <a class="contact__line" href="mailto:info@itsatribe.org">info@itsatribe.org</a>
-        </li>
-        <li>
-          <p class="contact__label">Booking &amp; press</p>
-          <a class="contact__line" href="mailto:booking@itsatribe.org">booking@itsatribe.org</a>
-        </li>
-        <li>
-          <p class="contact__label">Teaching</p>
-          <a class="contact__line" href="mailto:teach@itsatribe.org">teach@itsatribe.org</a>
-        </li>
-      </ul>
-
-      <div class="contact__meta">
-        <div class="contact__social" aria-label="Instagram profiles">
-          <a class="contact__social-link" href="https://www.instagram.com/itsatribe" target="_blank" rel="noopener">@itsatribe</a>
-          <a class="contact__social-link" href="https://www.instagram.com/shamel_pitts" target="_blank" rel="noopener">@shamel_pitts</a>
-        </div>
-        <p class="contact__location">Brooklyn, NY</p>
-      </div>
-    </div>
-  </section>
-
-</main>
-
-<footer class="footer">
-  <p>© <span id="year"></span> &nbsp;·&nbsp; Shamel Pitts · TRIBE</p>
-</footer>
-
-<script src="tiles.js?v=10" defer></script>
-<script src="router.js?v=17" defer></script>
-    <script src="dot-dancer.js?v=31" defer></script>
+  <div class="choose"><span><button type="button" data-pause>Pause</button></span></div>
+</template>
+<section class="world huge" id="huge"><svg aria-hidden="true"><path fill-rule="evenodd"/></svg></section>
+<script>
+// The huge figure is written into the page, so that it is there the instant the page is: nothing to wait for.
+(() => {
+  const POSES = {"rest":{"frame":48,"cx":213.4,"cy":338.6,"long":371.6,"loops":[[225.0,177.0,221.5,177.0,219.5,177.8,218.2,179.0,217.5,181.2,217.8,191.2,221.0,196.5,222.0,200.5,223.5,202.2,238.8,215.2,246.8,219.2,256.2,219.2,267.8,217.0,279.5,217.0,283.8,217.8,290.2,221.2,294.2,225.2,298.2,228.0,302.0,231.8,313.8,241.2,315.8,245.2,322.0,252.8,323.8,256.5,329.0,262.5,331.0,266.8,333.0,269.2,333.8,271.8,333.8,280.5,332.8,283.5,330.5,286.5,329.2,289.5,327.2,292.0,317.8,308.8,301.2,321.2,290.2,333.2,283.0,337.2,279.5,337.5,277.8,335.8,277.8,333.2,280.8,328.2,281.0,320.2,277.2,312.2,277.2,301.2,277.8,299.2,280.2,295.2,280.2,293.2,277.5,288.5,276.8,282.5,273.5,278.2,261.2,268.2,256.0,266.0,246.2,263.8,241.2,264.2,233.5,266.5,221.5,273.2,215.5,278.5,211.0,283.8,209.5,291.0,207.5,293.8,206.2,297.0,206.2,321.2,203.8,326.8,203.8,329.0,206.2,334.8,206.5,345.0,209.0,349.0,210.0,352.0,210.0,356.5,209.0,359.2,205.8,362.0,197.8,366.5,191.2,372.2,163.5,388.0,156.2,396.0,138.2,406.2,128.2,414.5,121.2,422.5,119.0,427.0,112.5,434.5,101.2,442.8,64.5,484.0,60.5,489.0,58.8,492.8,53.5,498.8,51.5,503.0,49.5,505.5,48.8,508.0,48.8,523.8,52.5,532.5,52.5,582.2,53.2,584.8,56.0,589.0,56.5,600.0,59.0,604.0,60.0,607.0,60.0,639.8,60.5,641.8,63.5,647.0,64.0,653.2,66.5,657.0,67.5,660.0,67.2,668.0,66.0,670.2,57.8,679.5,56.8,681.5,56.8,683.0,59.0,685.8,67.5,690.5,71.5,691.5,78.2,691.5,82.2,690.5,86.2,688.5,93.0,683.8,96.8,677.8,97.5,671.2,100.0,667.5,101.0,664.8,100.5,655.8,98.2,652.8,97.0,648.0,90.5,637.5,89.5,633.2,86.2,627.8,86.0,596.5,82.2,588.8,82.2,565.0,86.0,557.0,86.0,516.5,86.5,514.5,91.2,506.5,95.5,502.0,102.8,497.5,106.5,493.8,118.2,484.5,125.8,476.5,129.8,473.8,135.2,467.5,140.2,463.8,147.5,456.0,153.5,452.8,157.2,452.8,159.2,453.8,160.8,455.5,162.0,460.2,167.8,469.2,169.0,474.0,172.2,479.2,173.0,483.0,176.0,487.8,175.8,491.5,172.8,496.2,172.2,505.5,169.8,509.5,168.8,512.5,168.8,540.0,167.8,543.0,165.2,546.8,164.8,552.0,161.8,556.8,161.0,562.5,159.0,566.5,160.2,571.8,156.2,579.2,150.5,586.2,150.0,588.2,150.0,601.2,149.2,603.8,146.5,608.0,146.0,615.2,139.2,626.2,138.5,630.0,135.2,635.5,134.5,641.2,131.8,645.2,131.0,649.0,128.0,653.8,127.2,657.5,124.0,662.8,122.8,667.5,120.5,670.8,119.8,678.5,116.5,684.2,116.0,693.2,112.8,698.8,112.5,715.2,108.8,723.2,108.8,755.2,105.0,763.2,105.0,782.8,106.2,786.0,109.5,791.2,117.0,798.0,137.0,820.5,143.8,832.2,159.2,849.8,163.8,856.8,173.2,865.5,175.5,868.2,177.5,872.2,183.5,877.0,197.0,892.2,206.0,907.5,206.5,914.0,208.8,918.0,209.0,920.0,206.5,924.8,206.0,935.8,202.8,941.2,202.0,945.0,199.8,948.0,197.8,952.2,189.8,961.2,177.5,969.0,173.5,977.2,173.8,979.8,177.2,983.5,181.2,984.8,196.5,984.2,210.8,980.2,215.5,976.5,220.5,970.2,221.5,961.8,223.8,958.5,225.2,953.2,227.8,949.8,229.0,946.8,243.5,930.0,249.0,925.8,257.2,916.8,259.2,912.5,261.8,909.0,262.2,902.5,261.5,900.0,257.2,895.0,241.5,885.5,225.5,867.5,224.2,864.5,221.5,860.8,212.8,845.2,206.8,838.0,205.2,834.5,202.8,831.0,202.2,829.0,202.2,814.2,201.0,810.8,195.5,804.2,193.2,799.8,181.0,786.0,178.5,781.2,172.8,774.2,168.8,767.0,168.8,762.0,171.8,757.2,173.5,751.5,182.8,736.8,184.2,733.2,186.8,730.0,188.2,726.5,190.2,724.0,192.0,718.2,197.8,711.2,199.5,705.5,205.5,696.0,206.2,688.2,209.5,682.8,210.0,675.5,214.2,668.0,217.8,665.0,230.5,657.2,239.8,652.8,250.0,649.8,260.2,649.2,271.2,647.0,276.5,644.8,290.2,636.8,297.8,628.8,301.8,626.0,305.5,622.0,306.8,620.0,307.5,616.2,310.5,611.5,311.5,605.2,314.5,600.5,315.2,596.8,317.8,593.2,318.5,590.8,318.5,560.8,317.8,558.2,315.0,554.0,315.2,550.2,317.8,546.8,318.5,544.0,318.5,504.0,314.8,495.8,314.8,480.5,318.5,472.5,318.5,457.2,322.2,449.5,322.2,370.8,323.0,368.2,330.5,355.5,334.8,350.8,339.0,347.8,343.5,343.0,345.5,338.8,355.2,323.2,356.5,318.2,358.8,315.2,360.0,310.5,363.0,305.8,364.0,299.2,370.5,289.0,371.5,282.5,373.5,279.8,375.2,274.0,378.0,269.5,377.8,267.2,375.5,264.2,374.0,260.8,365.5,251.2,361.8,248.8,356.5,244.0,350.5,240.2,343.0,232.2,338.0,229.0,327.0,219.0,318.0,213.8,310.8,207.5,277.0,188.8,259.8,185.8,242.5,185.2]]},"front":{"frame":114,"cx":352,"cy":378,"tall":330,"wide":300,"loops":[[372.8,231.0,365.8,230.5,352.8,235.0,343.5,242.5,337.0,249.2,334.2,253.5,333.5,268.5,330.0,277.0,330.0,302.5,331.0,306.2,336.5,313.5,337.5,317.0,337.5,338.5,336.2,342.2,330.0,347.0,310.5,355.5,294.0,360.2,284.8,361.8,278.5,364.2,272.0,369.2,260.0,382.8,255.8,392.0,254.8,397.5,251.5,404.8,251.2,440.0,250.5,443.0,234.8,478.2,218.5,503.2,210.8,520.8,209.8,528.0,206.5,535.0,206.0,542.8,202.8,549.8,202.0,556.2,188.2,584.0,187.2,589.8,183.0,601.2,174.8,615.2,162.2,629.8,157.8,638.2,157.5,657.2,158.2,660.2,162.2,667.2,170.5,675.5,174.0,676.0,179.2,674.0,185.5,668.2,189.8,659.5,187.2,650.8,187.2,639.8,188.2,636.2,197.0,625.8,205.2,611.8,206.5,605.8,208.2,602.8,229.0,585.2,240.0,584.0,244.0,584.8,246.8,587.0,247.5,589.8,247.5,625.5,244.0,634.0,243.8,644.5,240.5,652.2,240.2,656.5,243.8,665.2,243.8,722.8,247.5,732.8,247.5,745.8,244.0,754.5,243.5,766.2,240.2,773.2,239.8,779.0,236.8,785.0,235.8,792.5,232.5,800.2,232.5,847.0,228.8,857.0,228.8,908.8,225.2,917.8,224.2,924.0,216.8,939.0,209.8,949.5,196.0,962.8,192.5,967.8,191.2,972.2,192.0,978.5,194.8,981.5,200.2,984.2,208.5,986.5,218.5,986.5,226.8,984.2,230.5,982.2,234.5,978.0,241.0,962.8,252.5,949.5,257.8,940.8,258.5,931.0,254.8,920.8,255.0,899.5,258.2,892.2,258.8,885.0,261.8,879.0,262.8,871.5,265.8,865.5,266.8,851.5,274.0,835.5,280.8,823.2,281.2,811.0,284.8,802.0,285.2,774.5,295.2,755.2,296.8,748.5,299.2,744.0,300.0,739.5,302.8,734.0,303.8,728.5,306.5,722.8,307.8,717.5,310.2,713.0,311.5,707.0,318.0,695.5,319.2,689.5,324.0,683.8,329.8,681.0,334.5,682.5,340.5,689.2,343.8,691.0,361.5,691.8,365.2,693.0,366.8,694.5,378.0,719.0,379.8,731.5,386.8,744.5,396.5,758.5,402.5,772.0,415.2,790.2,419.5,801.0,420.5,815.8,423.0,820.2,424.8,827.5,438.2,856.8,439.2,864.2,441.8,868.8,443.5,876.0,449.2,885.8,450.5,893.8,453.8,901.5,453.5,909.8,450.0,918.5,450.2,922.2,453.2,928.8,453.2,931.5,450.2,937.8,449.8,947.8,435.8,970.0,435.0,977.2,436.0,980.2,440.2,982.5,451.0,982.8,471.2,977.8,484.0,970.8,487.0,967.5,490.8,960.2,490.8,935.8,487.5,928.8,486.5,921.5,484.0,917.0,482.8,911.0,480.0,905.5,479.5,897.8,476.0,889.0,476.0,861.2,472.2,851.2,472.0,822.0,468.8,815.0,468.2,807.0,465.2,801.0,464.0,795.0,446.8,761.5,445.5,755.5,443.0,751.0,441.8,745.0,438.8,739.0,437.8,733.8,435.2,729.2,434.5,720.8,431.0,712.0,431.0,680.2,427.2,670.0,427.5,663.5,431.0,655.0,430.8,646.8,427.5,639.8,426.5,628.2,420.5,618.0,418.5,610.5,413.0,603.2,411.8,597.2,408.8,591.2,408.5,582.8,412.0,574.2,412.2,566.0,407.2,553.8,401.2,544.8,401.5,540.5,404.0,535.8,405.2,529.8,411.8,520.5,416.8,508.0,437.8,468.0,439.0,462.0,442.0,455.8,442.5,442.2,445.8,435.2,446.2,427.5,449.8,418.8,449.8,393.0,445.5,383.8,440.2,377.8,433.0,373.0,421.2,362.8,412.0,357.2,400.8,348.8,394.5,340.2,393.5,336.5,394.0,312.5,399.2,303.5,407.0,294.5,408.5,290.0,408.0,283.0,404.8,275.5,404.5,256.5,399.5,247.2,395.2,242.8,381.8,234.8]]}};
+  const RED = window.TONE?.red ?? hue('#cf2f1f'), WHITE = window.TONE?.light ?? '#ffffff', BLACK = window.TONE?.dark ?? '#000000';
+  // Curves through the midpoints: smooth however near we come.
+  const curve = (loops, s = 1, x = 0, y = 0) => {
+    let d = '';
+    const put = (a, b) => `${(x + a * s).toFixed(1)} ${(y + b * s).toFixed(1)}`;
+    for (const l of loops) {
+      const n = l.length;
+      d += `M${put((l[n - 2] + l[0]) / 2, (l[n - 1] + l[1]) / 2)}`;
+      for (let i = 0; i < n; i += 2) { const j = (i + 2) % n; d += `Q${put(l[i], l[i + 1])} ${put((l[i] + l[j]) / 2, (l[i + 1] + l[j + 1]) / 2)}`; }
+      d += 'Z';
+    }
+    return d;
+  };
+  const el = document.getElementById('huge'), words = () => document.getElementById('words').content.cloneNode(true);
+  const over = document.createElement('div');
+  over.className = 'over'; over.inert = true; over.setAttribute('aria-hidden', 'true'); over.append(words());
+  el.append(words(), over);
+  let now = null;
+  const draw = () => {
+    const [name, ground, figure] = now, p = POSES[name], w = innerWidth, h = innerHeight;
+    const s = p.long ? Math.max(w, h) / p.long : h / (w > h ? p.wide : p.tall);
+    const d = curve(p.loops, s, w / 2 - p.cx * s, h / 2 - p.cy * s);
+    el.querySelector('path').setAttribute('d', d);
+    el.querySelector('path').setAttribute('fill', paint(figure));
+    el.style.setProperty('--ground', paint(ground));
+    el.style.setProperty('--ink', paint(lettering(ground, figure)));
+    el.style.setProperty('--on', paint(ground));                 // on the body the words take the colour of the ground
+    over.style.clipPath = `path(evenodd, "${d}")`;
+    document.documentElement.style.background = document.body.style.background = paint(ground);
+    document.querySelector('meta[name="theme-color"]').content = ground;
+  };
+  window.huge = { el, curve, frameOf: name => POSES[name].frame, show: (...shot) => { now = shot; draw(); }, redraw: () => now && draw() };
+  addEventListener('resize', window.huge.redraw);
+  const asked = new URLSearchParams(location.search).get('mode');
+  const night = asked ? asked === 'night' : matchMedia('(prefers-color-scheme: dark)').matches;
+  const pale = window.TONE?.pale;
+  window.huge.show('front', night ? BLACK : pale ? WHITE : RED, !night && pale ? RED : WHITE);
+})();
+</script>
+<script src="improvise.js?v=2" defer></script>
+<script src="home-chroma.js?v=10" defer></script>
+<script src="home.js?v=46" defer></script>
 </body>
 </html>
