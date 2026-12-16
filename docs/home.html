@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="robots" content="noindex">
+<!-- visitors who came from the Concepts deck get a way back; no one else sees it -->
+<script>(()=>{let from=/[?&]from=concepts(&|$)/.test(location.search);try{if(from)sessionStorage.setItem('from','concepts');else from=sessionStorage.getItem('from')==='concepts'}catch{}if(from)document.documentElement.classList.add('from-concepts')})()</script>
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#cf2f1f">
 <title>Shamel Pitts</title>
@@ -78,6 +80,9 @@
   .next,.choose{transition:opacity .2s}
   h1 a{display:inline-block;padding:11px 20px 11px 0;margin:-11px 0}
   .dot h1 a::after{content:'';display:inline-block;width:5px;height:5px;margin-left:9px;border-radius:50%;background:currentColor;vertical-align:middle}
+  .back{display:none;position:absolute;right:var(--edge);top:24px;padding:11px 0 11px 20px;margin:-11px 0}
+  .from-concepts .back{display:block}
+  @media (min-aspect-ratio:23/20){.back{top:4vw;right:4vw}}
   @media (prefers-reduced-motion:reduce){.open #menu li{animation:none}}
   @media (min-aspect-ratio:23/20){.world{--edge:4vw} h1{top:4vw} .next{bottom:4vw} .choose{left:auto;right:4vw;bottom:calc(4vw - 8.5px)} .menu{--edge:4vw;top:calc(4vw + 72px)}}
   @media not all and (min-aspect-ratio:23/20){.open .next,.open .choose{opacity:0;pointer-events:none}}
@@ -87,6 +92,7 @@
 <nav id="menu" class="menu" aria-label="Index"><ul><li style="--n:0"><a href="works.html#marks">Marks of RED</a></li><li style="--n:1"><a href="works.html#touch">Touch of RED</a></li><li style="--n:2"><a href="works.html#black-hole">Black Hole</a></li><li style="--n:3"><a href="works.html#black-velvet">Black Velvet</a></li><li style="--n:4"><a href="works.html#black-box">Black Box</a></li></ul><ul><li style="--n:5"><a href="works.html#artist">The artist</a></li><li style="--n:6"><a href="works.html#tribe">TRIBE</a></li><li style="--n:7"><a href="works.html#dates">Performances</a></li><li style="--n:8"><a href="works.html#press">Press</a></li><li style="--n:9"><a href="works.html#contact">Contact</a></li></ul></nav>
 <template id="words">
   <h1><a href="works.html" aria-controls="menu" aria-expanded="false">Shamel Pitts</a></h1>
+  <a class="back" href="https://bubblegumpunk69.github.io/conceptual/">&larr;&nbsp;Concepts</a>
   <div class="next">
     <a href="https://lincolncenter.org/series/lincoln-center-presents/shamel-pitts-or-tribe" target="_blank" rel="noopener">Marks of RED</a>
     <p>Lincoln Center, 17–18 January 2027</p>
