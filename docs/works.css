@@ -109,10 +109,10 @@ figure video{width:100%;aspect-ratio:16/9}
 @keyframes gone{to{opacity:0}}
 body.eased{transition:background-color .45s ease,color .45s ease}           /* not on the way in: that would flash red */
 @media (prefers-reduced-motion:reduce){body.eased{transition:none}}
-.emblem{opacity:0;transition:opacity .7s ease}
-.emblem.ready{opacity:1}
+.emblem{opacity:0}
+.emblem.ready{opacity:1;animation:appear .7s ease}     /* an animation, not a transition: a transition would overrule a page turn */
 @keyframes appear{from{opacity:0}}
-.quotes li,.stories li{animation:appear .5s ease both}
+.quotes li,.stories li,.years li{animation:appear .5s ease both}
 
 .close{position:fixed;z-index:4;top:var(--edge);right:var(--edge);line-height:22px;font-size:14px}
 
@@ -202,7 +202,7 @@ body.eased{transition:background-color .45s ease,color .45s ease}           /* n
   .people{font-size:14px;gap:10px 12px}
   .words button{font-size:28px}
 }
-@media (prefers-reduced-motion:reduce){.part.knock.dawning{animation:none}.glass,.emblem{transition:none}.quotes li,.stories li{animation:none}}
+@media (prefers-reduced-motion:reduce){.part.knock.dawning{animation:none}.glass,.emblem{transition:none}.quotes li,.stories li,.years li{animation:none}}
 
 /* ---------- words set flush left on a sheet: the life, and TRIBE */
 .stage .part>.sheet{align-self:flex-start;text-align:left;max-width:100%}
@@ -545,7 +545,7 @@ a[data-tickets].asking .tk>i+i{opacity:1}
 @media (min-width:860px) and (max-height:500px){.index{padding-top:40px;gap:10px}.index ul,.index a{line-height:22px}}
 
 /* a downward swipe goes to the room before, so it must not reload the page */
-@media (pointer:coarse){html,body{overscroll-behavior:none}}
+html,body{overscroll-behavior:none}   /* no rubber-band, and no Back swipe, under a two-finger swipe */
 
 /* a phone held sideways is too short for the portrait under the words: set it beside them */
 @media (max-width:859px) and (max-height:500px){
@@ -644,3 +644,27 @@ a[data-tickets].asking .tk>i+i{opacity:1}
 .plate img{filter:contrast(1.13)}
 /* the set itself: the photograph as taken, nothing pressed */
 .plate.marks img.mono,.photos img[src$="marks-of-red-set.jpg"]{filter:none}
+
+/* ---------- press, set as a Swiss sheet: the year large, its reviews in columns under it, all flush left */
+#press .part[data-part=Voices]{align-items:stretch;justify-content:flex-start;text-align:left;gap:12px;overflow:hidden}
+#press .parts{justify-content:flex-start}
+.stage .part>.years{flex:1 1 0;min-height:0;overflow:auto;scrollbar-width:none;width:100%;max-width:none}
+.years .year{font-size:clamp(72px,min(10vw,19vh),176px);line-height:.8;letter-spacing:-.055em;margin:0 0 clamp(24px,7vh,80px) -.05em;font-variant-numeric:tabular-nums}
+.years .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 24px;align-items:start}
+.years figure{margin:0;border-top:1px solid;padding-top:16px;display:flex;flex-direction:column;gap:18px}
+.years blockquote{margin:0;font-size:clamp(20px,min(2vw,3.6vh),34px);line-height:1.17;letter-spacing:-.022em;text-indent:-.42em;padding-left:.42em;text-wrap:pretty}
+.years blockquote::before{content:'“'}
+.years blockquote::after{content:'”'}
+.years figcaption{padding-left:.6em}
+#press .part[data-part=Voices]>.pager{justify-content:flex-start;align-self:flex-start}
+@media (max-width:859px){
+  .years .year{font-size:56px;margin-bottom:18px}
+  .years .three{grid-template-columns:1fr;gap:12px}
+  .years figure{padding-top:9px;gap:6px}
+  .years blockquote{font-size:17px;line-height:1.22}
+  .years figcaption{font-size:12px;line-height:16px}
+}
+
+/* Still and Motion come and go softly */
+.pause{transition:opacity .35s ease,visibility .35s}
+.pause[hidden]{display:block;opacity:0;visibility:hidden}

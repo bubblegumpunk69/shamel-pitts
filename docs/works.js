@@ -30,57 +30,79 @@
   close.addEventListener('click', () => go(open.room, rest(open.room)));
 
   // ---------- one page leaves before the next arrives, so two are never seen at once. It drifts the way the hand went,
-  // and the next follows from the other side, its title first. While a finger is down the page gives way with it.
-  const LEAVE = 'cubic-bezier(.45,0,.85,.4)', ARRIVE = 'cubic-bezier(.16,1,.3,1)';
-  // what is on the page now: all of it between rooms; within a room the title, tabs and dancers stay where they are
-  const sheet = axis => {
+  // and the next follows from the other side, its title first. Nothing may snap: the fade is eased at both ends,
+  // apart from the movement; the old page is gone from the glass before the new one is put up; and the new one
+  // moves only once it has been laid out and its pictures can be drawn.
+  const FADE = 'cubic-bezier(.4,0,.6,1)', OUT = 'cubic-bezier(.4,0,.8,.6)', ARRIVE = 'cubic-bezier(.16,1,.3,1)';
+  // what is on the page now: all of it between rooms; within a room the title and tabs stay where they are, and the
+  // dancers too unless the next part has no place for them
+  const sheet = (axis, all) => {
     if (!open) return [document.querySelector('.index')];
     const box = axis === 'x' && open.room.querySelector(':scope > .floor') || open.room;
-    return [...box.children].filter(e => !e.matches('.glass') && (axis === 'y' || !e.matches('h2, .parts, .emblem')) && e.getClientRects().length)
+    return [...box.children].filter(e => !e.matches('.glass') && (axis === 'y' || !e.matches(all ? 'h2, .parts' : 'h2, .parts, .emblem')) && e.getClientRects().length)
       .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
   };
-  // (the artist's portrait is pinned to the window, and moving what holds it would move it: that only fades)
-  // (on a phone the title rises only a little: any further and it would touch the name above it)
-  const drift = (e, axis, px) => e.querySelector('.sig') ? '0px 0px' : axis === 'x' ? `${px}px 0px` : `0px ${narrow.matches ? Math.max(-22, Math.min(22, px * .5)) : px}px`;
+  // (the artist's portrait is pinned to the window, and moving what holds it would move it: that only fades;
+  // on a phone the title rises only a little: any further and it would touch the name above it)
+  const drift = (axis, px) => axis === 'x' ? `${px}px 0px` : `0px ${narrow.matches ? Math.max(-22, Math.min(22, px * .5)) : px}px`;
+  const free = e => !e.querySelector('.sig');                    // even a movement of nothing would unpin it
   const calm = () => still.matches || document.hidden;
-  let dragged = [], held_axis = '', turning = false;
+  const frames = then => requestAnimationFrame(() => requestAnimationFrame(then));
+  let dragged = [], lean = '', turning = false;
   const loose = () => { for (const e of dragged) e.style.translate = e.style.opacity = ''; dragged = []; };
-  const follow = (axis, far) => {
+  const follow = (axis, far) => {                                             // a finger on the glass: the page gives with it
     if (calm() || turning || !open) return;
     const given = 1 - Math.exp(-Math.abs(far) / 150), px = Math.sign(far) * 72 * given;
-    if (!dragged.length || held_axis !== axis) { loose(); dragged = sheet(axis); held_axis = axis; }
-    for (const e of dragged) { e.style.translate = drift(e, axis, px); e.style.opacity = 1 - .48 * given; }
+    if (!dragged.length || lean !== axis) {
+      loose(); dragged = sheet(axis); lean = axis;
+      for (const e of dragged) for (const a of e.getAnimations()) if (!a.animationName) a.finish();   // or it would not be felt
+    }
+    for (const e of dragged) { if (free(e)) e.style.translate = drift(axis, px); e.style.opacity = 1 - .48 * given; }
   };
-  const settle = () => {                                                   // let go too soon: it eases home
+  const settle = () => {                                                      // let go too soon: it eases home
     for (const e of dragged) {
-      const from = { translate: e.style.translate, opacity: e.style.opacity, offset: 0 };
+      const { translate, opacity } = e.style;
       e.style.translate = e.style.opacity = '';
-      e.animate([from], { duration: 720, easing: ARRIVE });
+      if (translate) e.animate([{ translate, offset: 0 }], { duration: 760, easing: ARRIVE });
+      e.animate([{ opacity, offset: 0 }], { duration: 420, easing: FADE });
     }
     dragged = [];
   };
   const pass = (axis, way, what, swap) => {
     if (calm()) { loose(); return swap(); }
-    if (turning) return;                                                   // the address is read at the swap
+    if (turning) return;                                                      // the address is read at the swap
     turning = true;
-    const going = what().map(e => e.animate([{ opacity: 0, translate: drift(e, axis, -way * 30) }], { duration: 200, easing: LEAVE, fill: 'forwards' }));
+    const going = what().flatMap(e => [
+      e.animate([{ opacity: 0 }], { duration: 360, easing: FADE, fill: 'forwards' }),
+      ...free(e) ? [e.animate([{ translate: drift(axis, -way * 28) }], { duration: 360, easing: OUT, fill: 'forwards' })] : []]);
     let done = false;
     const arrive = () => {
       if (done) return;
-      done = true; turning = false;
+      done = true;
       loose();
       swap();
       for (const a of going) a.cancel();
-      const coming = what().map((e, i) => e.animate([{ opacity: 0, translate: drift(e, axis, way * 46), offset: 0 }],
-        { duration: 860, delay: Math.min(i, 3) * 55, easing: ARRIVE, fill: 'backwards' }));
-      // it starts once its pictures can be drawn, so a first visit is as smooth as a second
-      const pictures = what().flatMap(e => [...e.querySelectorAll('img')]).filter(img => img.getClientRects().length);
+      const here = what();
+      const coming = here.flatMap((e, i) => {
+        const delay = Math.min(i, 3) * 90;
+        return [
+          e.animate([{ opacity: 0, offset: 0 }], { duration: 820, delay, easing: FADE, fill: 'backwards' }),
+          ...free(e) ? [e.animate([{ translate: drift(axis, way * 40), offset: 0 }], { duration: 1300, delay, easing: ARRIVE, fill: 'backwards' })] : []];
+      });
       for (const a of coming) a.pause();
+      const pictures = here.flatMap(e => [...e.querySelectorAll('img')]).filter(img => img.getClientRects().length);
       Promise.race([Promise.all(pictures.map(img => img.decode().catch(() => {}))), new Promise(r => setTimeout(r, 260))])
-        .then(() => { for (const a of coming) a.play(); });
+        .then(() => frames(() => { turning = false; for (const a of coming) a.play(); }));
+      setTimeout(() => { turning = false; for (const a of coming) if (a.playState === 'paused') a.play(); }, 1000);
     };
-    Promise.all(going.map(a => a.finished)).then(arrive, arrive);
-    setTimeout(arrive, 320);                                               // a window that is not drawing still turns
+    // the last faded frame is drawn before anything is changed
+    Promise.all(going.map(a => a.finished)).then(() => frames(arrive), () => frames(arrive));
+    setTimeout(arrive, 900);                                                  // a window that is not drawing still turns
+  };
+  // the last page has nothing after it: it gives a little, and returns
+  const give = (axis, way) => {
+    if (calm() || turning) return;
+    for (const e of sheet(axis).filter(free)) e.animate([{ translate: '0px 0px' }, { translate: drift(axis, -way * 16), offset: .32 }, { translate: '0px 0px' }], { duration: 760, easing: 'ease-in-out' });
   };
 
   // ---------- words that change colour where the body passes through them
@@ -230,7 +252,9 @@
     const which = !count ? -1 : n === undefined ? rest(room) : Math.min(count - 1, Math.max(0, +n || 0));
     if (axis === 'x' && (!room || which === open.which)) return show();
     const order = [null, ...rooms];
-    pass(axis, Math.sign(axis === 'x' ? which - open.which : order.indexOf(room) - order.indexOf(here)) || 1, () => sheet(axis), show);
+    // do the dancers have a place in one part and none in the other? (on a phone, the cover is such a place)
+    const all = axis === 'x' && ((parts(room)[which]?.dataset.wide !== undefined) !== (open.part?.dataset.wide !== undefined) || (which < 0) !== (open.which < 0));
+    pass(axis, Math.sign(axis === 'x' ? which - open.which : order.indexOf(room) - order.indexOf(here)) || 1, () => sheet(axis, all), show);
   };
 
   // on a phone the name opens the index, as on the homepage; from the index it goes home
@@ -314,29 +338,30 @@
   }, { passive: true });
   addEventListener('touchcancel', () => { drag = null; settle(); }, { passive: true });
 
-  // two fingers on a trackpad do what one does on a phone, and a light touch is enough. One swipe is one step: the
-  // coasting that follows only fades, so a fresh push is one that climbs clear of it, turns back, or comes after a pause.
-  let sum = [0, 0], held = false, heard = 0, fired = 0, low = 0, way = 0, idle;
+  // two fingers on a trackpad do what one does on a phone, and a light touch is enough. One swipe is one step. The
+  // coasting that follows only fades (with the odd doubled reading), so a second swipe is told from it by pushing:
+  // three readings in a row that climb, well clear of the lowest; or a turn back; or a rest in between.
+  let sum = [0, 0], held = false, heard = 0, fired = 0, low = 0, way = 0, last = 0, rising = 0, against = 0;
   addEventListener('wheel', e => {
     if (!open || e.ctrlKey || e.target.closest?.('input')) return;               // a pinch is for zooming
     const unit = e.deltaMode === 1 ? 16 : 1, dx = e.deltaX * unit, dy = e.deltaY * unit;
     const down = Math.abs(dy) > Math.abs(dx), far = down ? dy : dx, size = Math.abs(far);
     if (scrolls(e.target, down, -far)) { held = true; heard = fired = e.timeStamp; low = size; return; }
     if (e.cancelable) e.preventDefault();                                        // nor the browser's own Back
-    const since = e.timeStamp - fired;
-    const again = held && since > 180 && size > 6 && (size > low * 1.8 + 4 || Math.sign(far) !== way);
-    if (e.timeStamp - heard > 110 || again) { sum = [0, 0]; held = false; }
-    heard = e.timeStamp;
+    const rested = e.timeStamp - heard > 200;
+    rising = size > last * 1.08 ? rising + 1 : size < last ? 0 : rising;
+    const climbing = rising >= 4 && size > low * 2.5 + 14;
+    against = size > 4 && Math.sign(far) === -way ? against + 1 : 0;
+    const again = held && e.timeStamp - fired > 420 && (climbing || against > 1);
+    heard = e.timeStamp; last = size;
+    if (rested || again) { sum = [0, 0]; held = false; }
     if (held) { low = Math.min(low, size); return; }
     sum[0] += dx; sum[1] += dy;
     const across = Math.abs(sum[0]), along = Math.abs(sum[1]), most = Math.max(across, along);
-    const axis = along > across ? 'y' : 'x', total = sum[axis === 'y' ? 1 : 0];
-    follow(axis, -total);                                                      // it moves from the first touch
-    clearTimeout(idle);
-    if (most < 16 || most < Math.min(across, along) * 1.15) { idle = setTimeout(settle, 130); return; }
-    held = true; fired = e.timeStamp; low = size; way = Math.sign(far);
-    const step = total > 0 ? 1 : -1;
-    if (!(axis === 'y' ? upward : sideways)(step)) { follow(axis, -step * 60); settle(); }   // the last page gives, and returns
+    if (most < 22 || most < Math.min(across, along) * 1.15) return;
+    const axis = along > across ? 'y' : 'x', step = sum[axis === 'y' ? 1 : 0] > 0 ? 1 : -1;
+    held = true; fired = e.timeStamp; low = size; way = step; against = 0;
+    if (!(axis === 'y' ? upward : sideways)(step)) give(axis, step);
   }, { passive: false });
 
   // ---------- the figures, dancing in whichever room is open
