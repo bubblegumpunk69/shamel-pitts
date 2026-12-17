@@ -46,7 +46,11 @@
 </script>
 <style>
   @view-transition{navigation:auto}
-  ::view-transition-old(root),::view-transition-new(root){animation-duration:.6s;animation-timing-function:ease}
+  ::view-transition-old(root){animation:gone .22s cubic-bezier(.45,0,.85,.4) both}
+  ::view-transition-new(root){animation:appear .6s .22s cubic-bezier(.16,1,.3,1) both}
+  ::view-transition-old(root),::view-transition-new(root){mix-blend-mode:normal}
+  @keyframes gone{to{opacity:0}}
+  @keyframes appear{from{opacity:0}}
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%;overflow:hidden;background:#cf2f1f}
   @media (prefers-color-scheme:dark){html,body{background:#000}}

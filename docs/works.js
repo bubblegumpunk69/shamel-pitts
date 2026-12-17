@@ -29,6 +29,60 @@
   const close = document.querySelector('.close');
   close.addEventListener('click', () => go(open.room, rest(open.room)));
 
+  // ---------- one page leaves before the next arrives, so two are never seen at once. It drifts the way the hand went,
+  // and the next follows from the other side, its title first. While a finger is down the page gives way with it.
+  const LEAVE = 'cubic-bezier(.45,0,.85,.4)', ARRIVE = 'cubic-bezier(.16,1,.3,1)';
+  // what is on the page now: all of it between rooms; within a room the title, tabs and dancers stay where they are
+  const sheet = axis => {
+    if (!open) return [document.querySelector('.index')];
+    const box = axis === 'x' && open.room.querySelector(':scope > .floor') || open.room;
+    return [...box.children].filter(e => !e.matches('.glass') && (axis === 'y' || !e.matches('h2, .parts, .emblem')) && e.getClientRects().length)
+      .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
+  };
+  // (the artist's portrait is pinned to the window, and moving what holds it would move it: that only fades)
+  // (on a phone the title rises only a little: any further and it would touch the name above it)
+  const drift = (e, axis, px) => e.querySelector('.sig') ? '0px 0px' : axis === 'x' ? `${px}px 0px` : `0px ${narrow.matches ? Math.max(-22, Math.min(22, px * .5)) : px}px`;
+  const calm = () => still.matches || document.hidden;
+  let dragged = [], held_axis = '', turning = false;
+  const loose = () => { for (const e of dragged) e.style.translate = e.style.opacity = ''; dragged = []; };
+  const follow = (axis, far) => {
+    if (calm() || turning || !open) return;
+    const given = 1 - Math.exp(-Math.abs(far) / 150), px = Math.sign(far) * 72 * given;
+    if (!dragged.length || held_axis !== axis) { loose(); dragged = sheet(axis); held_axis = axis; }
+    for (const e of dragged) { e.style.translate = drift(e, axis, px); e.style.opacity = 1 - .48 * given; }
+  };
+  const settle = () => {                                                   // let go too soon: it eases home
+    for (const e of dragged) {
+      const from = { translate: e.style.translate, opacity: e.style.opacity, offset: 0 };
+      e.style.translate = e.style.opacity = '';
+      e.animate([from], { duration: 720, easing: ARRIVE });
+    }
+    dragged = [];
+  };
+  const pass = (axis, way, what, swap) => {
+    if (calm()) { loose(); return swap(); }
+    if (turning) return;                                                   // the address is read at the swap
+    turning = true;
+    const going = what().map(e => e.animate([{ opacity: 0, translate: drift(e, axis, -way * 30) }], { duration: 200, easing: LEAVE, fill: 'forwards' }));
+    let done = false;
+    const arrive = () => {
+      if (done) return;
+      done = true; turning = false;
+      loose();
+      swap();
+      for (const a of going) a.cancel();
+      const coming = what().map((e, i) => e.animate([{ opacity: 0, translate: drift(e, axis, way * 46), offset: 0 }],
+        { duration: 860, delay: Math.min(i, 3) * 55, easing: ARRIVE, fill: 'backwards' }));
+      // it starts once its pictures can be drawn, so a first visit is as smooth as a second
+      const pictures = what().flatMap(e => [...e.querySelectorAll('img')]).filter(img => img.getClientRects().length);
+      for (const a of coming) a.pause();
+      Promise.race([Promise.all(pictures.map(img => img.decode().catch(() => {}))), new Promise(r => setTimeout(r, 260))])
+        .then(() => { for (const a of coming) a.play(); });
+    };
+    Promise.all(going.map(a => a.finished)).then(arrive, arrive);
+    setTimeout(arrive, 320);                                               // a window that is not drawing still turns
+  };
+
   // ---------- words that change colour where the body passes through them
   const knocks = new Map();
   const knock = () => {
@@ -65,7 +119,9 @@
     const turn = by => {
       const to = Math.max(0, Math.min(pages.length - 1, at + by));
       if (to === at) return false;
-      at = to; put(); knock(); paint();
+      settle();
+      // the dancer's coloured copy of the words leaves and arrives with them
+      pass('x', by, () => [list, knocks.get(open?.part)?.querySelector('[data-flow]')].filter(Boolean), () => { at = to; put(); knock(); paint(); });
       return true;
     };
     const lay = () => {
@@ -158,18 +214,23 @@
       for (const t of turners) if (open.part?.contains(t.list)) { t.lay(); open.turner = t; }
     }
     document.body.dataset.tone = room?.id === 'marks' && marks === 'red' ? 'blood' : room?.id === 'artist' && document.body.dataset.artist === 'poster' ? 'red' : room?.id === 'artist' && document.body.dataset.artist === 'still' ? 'black' : room?.dataset.tone ?? 'paper';
-    theme.content = getComputedStyle(document.body).backgroundColor;
+    theme.content = getComputedStyle(document.body).getPropertyValue('--bg').trim();
     knock();
     films();
     hung();
     paint();
   }
 
-  // one room dissolves into the next
+  // the next room comes up from below, the next part in from the side
   const change = () => {
-    if (!document.startViewTransition || still.matches || document.hidden) return show();
-    const t = document.startViewTransition(show);
-    t.ready.catch(() => {}); t.finished.catch(() => {});
+    const [id, n] = location.hash.slice(1).split('/');
+    const room = rooms.find(r => r.id === id) ?? (narrow.matches ? null : rooms[0]), here = open?.room ?? null;
+    const axis = room === here ? 'x' : 'y';
+    const count = room ? parts(room).length : 0;
+    const which = !count ? -1 : n === undefined ? rest(room) : Math.min(count - 1, Math.max(0, +n || 0));
+    if (axis === 'x' && (!room || which === open.which)) return show();
+    const order = [null, ...rooms];
+    pass(axis, Math.sign(axis === 'x' ? which - open.which : order.indexOf(room) - order.indexOf(here)) || 1, () => sheet(axis), show);
   };
 
   // on a phone the name opens the index, as on the homepage; from the index it goes home
@@ -209,16 +270,19 @@
   // a finger moving left or up brings what comes next
   const sideways = step => {
     glass(-1);
-    if (open.turner?.turn(step)) return;
+    if (open.turner?.turn(step)) return true;
     const { room, which } = open, last = parts(room).length - 1;
-    if (last < 0) return;
+    if (last < 0) return false;
     const to = Math.max(rest(room), Math.min(last, which + step));
-    if (to !== which) go(room, to);
+    if (to === which) return false;
+    go(room, to);
+    return true;
   };
   const upward = step => {
     const order = links.map(a => a.hash.slice(1));
     const next = order[order.indexOf(open.room.id) + step];
     if (next) location.replace(`#${next}`);
+    return !!next;
   };
   let drag = null;
   addEventListener('touchstart', e => {
@@ -237,6 +301,7 @@
       if (scrolls(drag.target, drag.axis === 'y', drag.axis === 'y' ? dy : dx)) { drag = null; return; }
     }
     if (e.cancelable) e.preventDefault();
+    follow(drag.axis, drag.axis === 'y' ? dy : dx);
   }, { passive: false });
   addEventListener('touchend', e => {
     if (!drag?.axis || !open) { drag = null; return; }
@@ -245,13 +310,13 @@
     const meant = Math.abs(far) > Math.abs(across) * 1.1 && (Math.abs(far) > 30 || (Math.abs(far) > 14 && e.timeStamp - drag.at < 300));
     const axis = drag.axis;
     drag = null;
-    if (meant) (axis === 'y' ? upward : sideways)(far < 0 ? 1 : -1);
+    if (!meant || !(axis === 'y' ? upward : sideways)(far < 0 ? 1 : -1)) settle();
   }, { passive: true });
-  addEventListener('touchcancel', () => drag = null, { passive: true });
+  addEventListener('touchcancel', () => { drag = null; settle(); }, { passive: true });
 
   // two fingers on a trackpad do what one does on a phone, and a light touch is enough. One swipe is one step: the
   // coasting that follows only fades, so a fresh push is one that climbs clear of it, turns back, or comes after a pause.
-  let sum = [0, 0], held = false, heard = 0, fired = 0, low = 0, way = 0;
+  let sum = [0, 0], held = false, heard = 0, fired = 0, low = 0, way = 0, idle;
   addEventListener('wheel', e => {
     if (!open || e.ctrlKey || e.target.closest?.('input')) return;               // a pinch is for zooming
     const unit = e.deltaMode === 1 ? 16 : 1, dx = e.deltaX * unit, dy = e.deltaY * unit;
@@ -265,9 +330,13 @@
     if (held) { low = Math.min(low, size); return; }
     sum[0] += dx; sum[1] += dy;
     const across = Math.abs(sum[0]), along = Math.abs(sum[1]), most = Math.max(across, along);
-    if (most < 16 || most < Math.min(across, along) * 1.15) return;
+    const axis = along > across ? 'y' : 'x', total = sum[axis === 'y' ? 1 : 0];
+    follow(axis, -total);                                                      // it moves from the first touch
+    clearTimeout(idle);
+    if (most < 16 || most < Math.min(across, along) * 1.15) { idle = setTimeout(settle, 130); return; }
     held = true; fired = e.timeStamp; low = size; way = Math.sign(far);
-    if (along > across) upward(sum[1] > 0 ? 1 : -1); else sideways(sum[0] > 0 ? 1 : -1);
+    const step = total > 0 ? 1 : -1;
+    if (!(axis === 'y' ? upward : sideways)(step)) { follow(axis, -step * 60); settle(); }   // the last page gives, and returns
   }, { passive: false });
 
   // ---------- the figures, dancing in whichever room is open
@@ -290,7 +359,7 @@
         words: stageWords ? stageWords.offsetTop + stageWords.offsetHeight + 12 : 0,
       };
       if (stageWords?.matches('.words, .low')) stage.words = stageWords.offsetHeight + 12;   // set at the foot
-      const ink = getComputedStyle(document.body).color.replace(/\s/g, '') === 'rgb(255,255,255)' ? '#ffffff' : '#000000';
+      const ink = getComputedStyle(document.body).getPropertyValue('--fg').trim() === '#fff' ? '#ffffff' : '#000000';
       const outline = figures.draw(canvas, clock, ink, stage);
       const layer = knocks.get(open.part);
       if (layer && outline) {
@@ -313,6 +382,9 @@
 
   show();
   document.documentElement.classList.remove('sorting');
+  getComputedStyle(document.body).backgroundColor;                              // settle the first tone before any easing
+  document.body.classList.add('eased');
+  addEventListener('load', () => { for (const img of document.querySelectorAll('.plate img')) img.decode().catch(() => {}); });
 })();
 
 // An upcoming date under the pointer (or keyboard) says "Tickets". The same line may be drawn twice, once over
