@@ -29,13 +29,13 @@ header{display:flex;justify-content:space-between;align-items:baseline;line-heig
 /* where you are stays as it looks under the pointer */
 [aria-current]{opacity:.5}
 
-.index{display:flex;flex-direction:column;gap:24px;min-height:0;overflow:auto;scrollbar-width:none}
+.index{display:flex;flex-direction:column;gap:24px;min-height:0;overflow:hidden auto;scrollbar-width:none}
 .index a{display:inline-block;line-height:32px}
 
 main{min-height:0;min-width:0}
 .room{position:relative;height:100%;display:flex;flex-direction:column;outline:none}
 h2{font-weight:400;font-size:clamp(28px,2.6vw,40px);line-height:1.1;letter-spacing:-.022em;margin-bottom:24px;max-width:16em}
-.part{flex:1;min-height:0;overflow:auto;display:flex;flex-direction:column;align-items:flex-start;gap:20px;scrollbar-width:none}
+.part{flex:1;min-height:0;overflow:hidden auto;display:flex;flex-direction:column;align-items:flex-start;gap:20px;scrollbar-width:none}
 .part>p,.part>dl,.part>.rows{max-width:28em}
 ul[data-flow]{align-self:stretch}
 ul.rows[data-flow]{flex:1 1 0;min-height:0;overflow:hidden}
@@ -112,7 +112,7 @@ body.eased{transition:background-color .45s ease,color .45s ease}           /* n
 .emblem{opacity:0}
 .emblem.ready{opacity:1;animation:appear .7s ease}     /* an animation, not a transition: a transition would overrule a page turn */
 @keyframes appear{from{opacity:0}}
-.quotes li,.stories li,.years li{animation:appear .5s ease both}
+.quotes li,.stories li{animation:appear .5s ease both}
 
 .close{position:fixed;z-index:4;top:var(--edge);right:var(--edge);line-height:22px;font-size:14px}
 
@@ -202,7 +202,7 @@ body.eased{transition:background-color .45s ease,color .45s ease}           /* n
   .people{font-size:14px;gap:10px 12px}
   .words button{font-size:28px}
 }
-@media (prefers-reduced-motion:reduce){.part.knock.dawning{animation:none}.glass,.emblem{transition:none}.quotes li,.stories li,.years li{animation:none}}
+@media (prefers-reduced-motion:reduce){.part.knock.dawning{animation:none}.glass,.emblem{transition:none}.quotes li,.stories li{animation:none}}
 
 /* ---------- words set flush left on a sheet: the life, and TRIBE */
 .stage .part>.sheet{align-self:flex-start;text-align:left;max-width:100%}
@@ -529,9 +529,9 @@ a[data-tickets].asking .tk>i+i{opacity:1}
   body{row-gap:10px}
   h2{font-size:24px;margin-bottom:8px}
   .parts{padding-top:6px}
-  .room.stage .part{overflow:auto;justify-content:safe center}
+  .room.stage .part{overflow:hidden auto;justify-content:safe center}
   .stage .part>*{flex-shrink:0}
-  .stage .part>.quotes,.stage .part>.stories{flex-shrink:1;overflow:auto;justify-content:safe center}
+  .stage .part>.quotes,.stage .part>.stories{flex-shrink:1;overflow:hidden auto;justify-content:safe center}
   .when b{font-size:28px}.when li+li{margin-top:8px}.when span{font-size:13px}
   .index{gap:12px}.index a{line-height:26px}
 }
@@ -580,7 +580,7 @@ html,body{overscroll-behavior:none}   /* no rubber-band, and no Back swipe, unde
   .work .plate.ring img{object-fit:cover;object-position:50% 50%}
 
   .work .part{grid-column:1/-1;grid-row:4;max-width:none;overflow:visible;padding:0}
-  .work.bare .part{grid-row:3/5;overflow:auto}
+  .work.bare .part{grid-row:3/5;overflow:hidden auto}
 
   .work .part[data-part="The work"],.work .part[data-part=Credits]{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px;align-content:start;align-items:start}
   .work .part[data-part="The work"]{align-items:first baseline}
@@ -645,26 +645,20 @@ html,body{overscroll-behavior:none}   /* no rubber-band, and no Back swipe, unde
 /* the set itself: the photograph as taken, nothing pressed */
 .plate.marks img.mono,.photos img[src$="marks-of-red-set.jpg"]{filter:none}
 
-/* ---------- press, set as a Swiss sheet: the year large, its reviews in columns under it, all flush left */
-#press .part[data-part=Voices]{align-items:stretch;justify-content:flex-start;text-align:left;gap:12px;overflow:hidden}
-#press .parts{justify-content:flex-start}
-.stage .part>.years{flex:1 1 0;min-height:0;overflow:auto;scrollbar-width:none;width:100%;max-width:none}
-.years .year{font-size:clamp(72px,min(10vw,19vh),176px);line-height:.8;letter-spacing:-.055em;margin:0 0 clamp(24px,7vh,80px) -.05em;font-variant-numeric:tabular-nums}
-.years .three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px 24px;align-items:start}
-.years figure{margin:0;border-top:1px solid;padding-top:16px;display:flex;flex-direction:column;gap:18px}
-.years blockquote{margin:0;font-size:clamp(20px,min(2vw,3.6vh),34px);line-height:1.17;letter-spacing:-.022em;text-indent:-.42em;padding-left:.42em;text-wrap:pretty}
-.years blockquote::before{content:'“'}
-.years blockquote::after{content:'”'}
-.years figcaption{padding-left:.6em}
-#press .part[data-part=Voices]>.pager{justify-content:flex-start;align-self:flex-start}
-@media (max-width:859px){
-  .years .year{font-size:56px;margin-bottom:18px}
-  .years .three{grid-template-columns:1fr;gap:12px}
-  .years figure{padding-top:9px;gap:6px}
-  .years blockquote{font-size:17px;line-height:1.22}
-  .years figcaption{font-size:12px;line-height:16px}
-}
-
 /* Still and Motion come and go softly */
 .pause{transition:opacity .35s ease,visibility .35s}
 .pause[hidden]{display:block;opacity:0;visibility:hidden}
+
+/* ---------- one reading line. The words that are read, not looked at (the artist's life and honours, TRIBE's purpose,
+   practice and people, every work's credits, and the way to reach them), all start on the same line: the golden section
+   of the window (0.382 of its height), so they sit nearer the middle than the top, the same place on every page. */
+.honours dt.faculty{grid-column:1/-1;margin-top:clamp(6px,1.6vh,18px)}
+.honours dd.faculty{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 clamp(20px,2.4vw,40px);margin-top:-4px}
+@media (min-width:860px){
+  body{--read:max(0px,calc(38.2dvh - var(--edge) - var(--a)))}
+  .room.stage#tribe .part,.room.stage#artist .part:not([data-part=Portrait]){padding-top:var(--read)}
+  .work .part[data-part=Credits]{padding-top:var(--read)}
+  #contact .part{justify-content:flex-start;align-items:flex-start;text-align:left;padding-top:max(0px,calc(38.2dvh - var(--edge)))}
+  .reach{align-items:flex-start}
+  .reach .big{font-size:clamp(21px,1.75vw,28px);margin-top:4px}
+}

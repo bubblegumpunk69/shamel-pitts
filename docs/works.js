@@ -39,7 +39,7 @@
   const sheet = (axis, all) => {
     if (!open) return [document.querySelector('.index')];
     const box = axis === 'x' && open.room.querySelector(':scope > .floor') || open.room;
-    return [...box.children].filter(e => !e.matches('.glass') && (axis === 'y' || !e.matches(all ? 'h2, .parts' : 'h2, .parts, .emblem')) && e.getClientRects().length)
+    return [...box.children].filter(e => !e.matches('.glass') && !(e.matches('.emblem') && !e.classList.contains('ready')) && (axis === 'y' || !e.matches(all ? 'h2, .parts' : 'h2, .parts, .emblem')) && e.getClientRects().length)
       .sort((a, b) => a.getBoundingClientRect().top - b.getBoundingClientRect().top);
   };
   // (the artist's portrait is pinned to the window, and moving what holds it would move it: that only fades;
