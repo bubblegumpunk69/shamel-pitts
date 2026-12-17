@@ -49,6 +49,7 @@
   const calm = () => still.matches || document.hidden;
   const frames = then => requestAnimationFrame(() => requestAnimationFrame(then));
   let dragged = [], lean = '', turning = false;
+  let began = -1e9;
   const loose = () => { for (const e of dragged) e.style.translate = e.style.opacity = ''; dragged = []; };
   const follow = (axis, far) => {                                             // a finger on the glass: the page gives with it
     if (calm() || turning || !open) return;
@@ -63,18 +64,18 @@
     for (const e of dragged) {
       const { translate, opacity } = e.style;
       e.style.translate = e.style.opacity = '';
-      if (translate) e.animate([{ translate, offset: 0 }], { duration: 760, easing: ARRIVE });
+      if (translate) e.animate([{ translate, offset: 0 }], { duration: 620, easing: ARRIVE });
       e.animate([{ opacity, offset: 0 }], { duration: 420, easing: FADE });
     }
     dragged = [];
   };
   const pass = (axis, way, what, swap) => {
     if (calm()) { loose(); return swap(); }
-    if (turning) return;                                                      // the address is read at the swap
-    turning = true;
+    if (turning || performance.now() - began < 900) return;                   // the address is read at the swap; a coasting hand has had time to stop
+    turning = true; began = performance.now();
     const going = what().flatMap(e => [
-      e.animate([{ opacity: 0 }], { duration: 360, easing: FADE, fill: 'forwards' }),
-      ...free(e) ? [e.animate([{ translate: drift(axis, -way * 28) }], { duration: 360, easing: OUT, fill: 'forwards' })] : []]);
+      e.animate([{ opacity: 0 }], { duration: 270, easing: FADE, fill: 'forwards' }),
+      ...free(e) ? [e.animate([{ translate: drift(axis, -way * 24) }], { duration: 270, easing: OUT, fill: 'forwards' })] : []]);
     let done = false;
     const arrive = () => {
       if (done) return;
@@ -84,25 +85,25 @@
       for (const a of going) a.cancel();
       const here = what();
       const coming = here.flatMap((e, i) => {
-        const delay = Math.min(i, 3) * 90;
+        const delay = Math.min(i, 3) * 60;
         return [
-          e.animate([{ opacity: 0, offset: 0 }], { duration: 820, delay, easing: FADE, fill: 'backwards' }),
-          ...free(e) ? [e.animate([{ translate: drift(axis, way * 40), offset: 0 }], { duration: 1300, delay, easing: ARRIVE, fill: 'backwards' })] : []];
+          e.animate([{ opacity: 0, offset: 0 }], { duration: 620, delay, easing: FADE, fill: 'backwards' }),
+          ...free(e) ? [e.animate([{ translate: drift(axis, way * 40), offset: 0 }], { duration: 950, delay, easing: ARRIVE, fill: 'backwards' })] : []];
       });
       for (const a of coming) a.pause();
       const pictures = here.flatMap(e => [...e.querySelectorAll('img')]).filter(img => img.getClientRects().length);
       Promise.race([Promise.all(pictures.map(img => img.decode().catch(() => {}))), new Promise(r => setTimeout(r, 260))])
         .then(() => frames(() => { turning = false; for (const a of coming) a.play(); }));
-      setTimeout(() => { turning = false; for (const a of coming) if (a.playState === 'paused') a.play(); }, 1000);
+      setTimeout(() => { turning = false; for (const a of coming) if (a.playState === 'paused') a.play(); }, 800);
     };
     // the last faded frame is drawn before anything is changed
     Promise.all(going.map(a => a.finished)).then(() => frames(arrive), () => frames(arrive));
-    setTimeout(arrive, 900);                                                  // a window that is not drawing still turns
+    setTimeout(arrive, 700);                                                  // a window that is not drawing still turns
   };
   // the last page has nothing after it: it gives a little, and returns
   const give = (axis, way) => {
     if (calm() || turning) return;
-    for (const e of sheet(axis).filter(free)) e.animate([{ translate: '0px 0px' }, { translate: drift(axis, -way * 16), offset: .32 }, { translate: '0px 0px' }], { duration: 760, easing: 'ease-in-out' });
+    for (const e of sheet(axis).filter(free)) e.animate([{ translate: '0px 0px' }, { translate: drift(axis, -way * 16), offset: .32 }, { translate: '0px 0px' }], { duration: 620, easing: 'ease-in-out' });
   };
 
   // ---------- words that change colour where the body passes through them
@@ -194,11 +195,19 @@
   const films = () => {
     for (const frame of document.querySelectorAll('iframe[data-src]')) {
       const wanted = !!open?.part?.contains(frame);
-      if (wanted && !frame.getAttribute('src')) frame.src = frame.dataset.src;
-      else if (!wanted && frame.getAttribute('src')) frame.removeAttribute('src');
+      if (!wanted && frame.getAttribute('src')) { frame.removeAttribute('src'); frame.hidden = true; frame.previousElementSibling.hidden = false; }
     }
     for (const video of document.querySelectorAll('video')) if (!open?.part?.contains(video)) video.pause();
   };
+
+  // a film is a poster until it is played: its frame would swallow every swipe made over it
+  addEventListener('click', e => {
+    const poster = e.target.closest?.('.facade');
+    if (!poster) return;
+    const frame = poster.nextElementSibling, src = frame.dataset.src;
+    frame.src = src + (src.includes('?') ? '&' : '?') + 'autoplay=1';
+    frame.hidden = false; poster.hidden = true;
+  });
 
   // Marks of RED hangs as the black-and-white photograph, the red one, or the film: ?marks=red or ?marks=film
   const marks = new URLSearchParams(location.search).get('marks') || 'mono';

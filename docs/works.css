@@ -128,7 +128,7 @@ body.eased{transition:background-color .45s ease,color .45s ease}           /* n
 .part.knock *{pointer-events:none;color:inherit!important}
 .part.knock.dawning{animation:appear .7s ease both}
 
-.stage .part>.honours{font-size:clamp(18px,1.5vw,23px);line-height:1.4;grid-template-columns:auto auto;gap:14px 22px;text-align:left;justify-content:center;max-width:100%}
+.stage .honours{font-size:clamp(18px,1.5vw,23px);line-height:1.4;grid-template-columns:auto auto;gap:14px 22px;text-align:left;justify-content:center;max-width:100%}
 
 #artist .emblem{z-index:2;pointer-events:none}                       /* the dancer stands in front of the photograph */
 .composition{position:absolute;inset:0}
@@ -617,7 +617,7 @@ html,body{overscroll-behavior:none}   /* no rubber-band, and no Back swipe, unde
   body[data-artist=signal] #artist h2{position:relative;width:auto;height:auto;margin:-11px 0 0;overflow:visible;clip-path:none}
   body[data-artist=signal] .sname{display:none}
   .room.stage#tribe .part,.room.stage#artist .part:not([data-part=Portrait]){justify-content:flex-start;align-items:flex-start;padding:0}
-  .stage#artist .part>.honours{align-self:flex-start;justify-content:start}
+  .stage#artist .honours-row{align-self:flex-start}
   .stage .part>.life{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px;align-items:start;width:100%;max-width:68rem}
   .life .lead,.life .training{grid-column:auto;margin:0;max-width:none;font-size:clamp(19px,1.7vw,30px);line-height:1.42;letter-spacing:-.017em;text-wrap:pretty}
 }
@@ -652,8 +652,13 @@ html,body{overscroll-behavior:none}   /* no rubber-band, and no Back swipe, unde
 /* ---------- one reading line. The words that are read, not looked at (the artist's life and honours, TRIBE's purpose,
    practice and people, every work's credits, and the way to reach them), all start on the same line: the golden section
    of the window (0.382 of its height), so they sit nearer the middle than the top, the same place on every page. */
-.honours dt.faculty{grid-column:1/-1;margin-top:clamp(6px,1.6vh,18px)}
-.honours dd.faculty{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:0 clamp(20px,2.4vw,40px);margin-top:-4px}
+.honours-row{display:flex;align-items:center;gap:clamp(56px,9vw,160px);text-align:left}
+.faculty{display:inline-flex;flex-direction:column;align-items:center;font-size:clamp(18px,1.5vw,23px);line-height:1.4}
+.faculty h3{font:inherit;opacity:.58;margin:0 0 14px}
+.faculty ul{list-style:none;margin:0;padding:0;text-align:left}
+.life .ln{display:inline}
+.stage .part>.life{container-type:inline-size}
+@media (max-width:859px){.honours-row{flex-direction:column;align-items:flex-start;gap:28px}.faculty{align-items:flex-start}}
 @media (min-width:860px){
   body{--read:max(0px,calc(38.2dvh - var(--edge) - var(--a)))}
   .room.stage#tribe .part,.room.stage#artist .part:not([data-part=Portrait]){padding-top:var(--read)}
@@ -662,3 +667,32 @@ html,body{overscroll-behavior:none}   /* no rubber-band, and no Back swipe, unde
   .reach{align-items:flex-start}
   .reach .big{font-size:clamp(21px,1.75vw,28px);margin-top:4px}
 }
+
+/* the second pass: dates on the line; TRIBE a pinch higher; the life set a line at a time; contact composed */
+@media (min-width:860px){
+  .work .part[data-part=Dates]{padding-top:var(--read)}
+  .room.stage#tribe .part{padding-top:max(0px,calc(var(--read) - 3dvh))}
+  .stage .part>.life{display:grid;grid-template-columns:minmax(0,1fr);row-gap:clamp(22px,4.4dvh,46px);width:100%;max-width:68rem}
+  .life .lead{font-size:clamp(22px,min(4.7cqi,6.3dvh),60px);line-height:1.1;letter-spacing:-.036em;max-width:none;text-wrap:nowrap}
+  .life .ln{display:block;white-space:nowrap}
+  .life .training{margin:0 0 0 41.6%;max-width:30em;font-size:clamp(16px,1.3vw,21px);line-height:1.45;letter-spacing:-.012em}
+  .room.stage#artist .part[data-part=Life]{padding-top:max(0px,min(var(--read),calc(100dvh - 2 * var(--edge) - var(--a) - 440px)))}
+  /* contact: one left edge, the label and the address, the other ways beneath on a fixed column, the foot on the foot line */
+  #contact .part{padding-bottom:0}
+  .reach{flex:1 1 auto;align-self:stretch;gap:0}
+  .reach>p:first-child{margin:0 0 clamp(26px,5dvh,48px)}
+  .reach dl{grid-template-columns:7.5em auto;gap:7px 0}
+  .reach>p.small{margin-top:auto}
+}
+
+/* the links in the words are underlined, not arrowed */
+.say a,.quotes p a,figcaption a,.credits a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:.32em;text-decoration-color:color-mix(in srgb,currentColor 55%,transparent)}
+.say a:hover,.quotes p a:hover,figcaption a:hover,.credits a:hover{text-decoration-color:currentColor}
+/* quotes are not a sequence: no count, only Previous and Next */
+#press .part[data-part=Voices] .pager>span{display:none}
+/* a film waits as a poster */
+.facade{position:relative;display:block;padding:0;border:0;overflow:hidden;color:#fff;background:#000;cursor:pointer}
+.facade img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.facade::after{content:'';position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 80 80'%3E%3Ccircle cx='40' cy='40' r='39' fill='none' stroke='white'/%3E%3Cpath d='M33 27l22 13-22 13z' fill='white'/%3E%3C/svg%3E") center/76px no-repeat;transition:opacity .35s ease}
+.facade:hover{opacity:1}
+.facade:hover::after{opacity:.55}
