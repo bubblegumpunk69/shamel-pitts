@@ -50,9 +50,19 @@
   const frames = then => requestAnimationFrame(() => requestAnimationFrame(then));
   let turning = false;
   let began = -1e9;
-  const pass = (axis, way, what, swap) => {
+  // a turn takes the glass for a moment. A hand (swipe, key) arriving in that moment is dropped before it changes anything;
+  // a click or the address is never dropped: the latest of them waits its turn, and is read again when the glass is free
+  const LOCK = 650;
+  const busy = () => turning || performance.now() - began < LOCK;
+  let queued = null;
+  const pass = (axis, way, what, swap, again) => {
     if (calm()) return swap();
-    if (turning || performance.now() - began < 900) return;                   // the address is read at the swap; a coasting hand has had time to stop
+    if (busy()) {
+      const first = !queued;
+      queued = again;
+      if (first) (function tick() { if (busy()) return setTimeout(tick, 30); const next = queued; queued = null; next?.(); })();
+      return;
+    }
     turning = true; began = performance.now();
     const going = what().flatMap(e => [
       e.animate([{ opacity: 0 }], { duration: 240, easing: FADE, fill: 'forwards' }),
@@ -123,7 +133,7 @@
       const to = Math.max(0, Math.min(pages.length - 1, at + by));
       if (to === at) return false;
       // the dancer's coloured copy of the words leaves and arrives with them
-      pass('x', by, () => [list, knocks.get(open?.part)?.querySelector('[data-flow]')].filter(Boolean), () => { at = to; put(); knock(); paint(); });
+      pass('x', by, () => [list, knocks.get(open?.part)?.querySelector('[data-flow]')].filter(Boolean), () => { at = to; put(); knock(); paint(); }, () => turn(by));
       return true;
     };
     const lay = () => {
@@ -242,7 +252,7 @@
     const order = [null, ...rooms];
     // do the dancers have a place in one part and none in the other? (on a phone, the cover is such a place)
     const all = axis === 'x' && ((parts(room)[which]?.dataset.wide !== undefined) !== (open.part?.dataset.wide !== undefined) || (which < 0) !== (open.which < 0));
-    pass(axis, Math.sign(axis === 'x' ? which - open.which : order.indexOf(room) - order.indexOf(here)) || 1, () => sheet(axis, all), show);
+    pass(axis, Math.sign(axis === 'x' ? which - open.which : order.indexOf(room) - order.indexOf(here)) || 1, () => sheet(axis, all), show, change);
   };
 
   // on a phone the name opens the index, as on the homepage; from the index it goes home
@@ -266,6 +276,7 @@
     const [down, by] = step;
     if (open.part && scrolls(open.part, !!down, -by)) return;
     e.preventDefault();
+    fresh = true;
     (down ? upward : sideways)(by);
   });
 
@@ -280,7 +291,15 @@
     return false;
   };
   // a finger moving left or up brings what comes next
+  // a hand that is plainly new (after a rest, a finger, a key) waits for the glass; one that may only be the old swipe still coasting is let go
+  let fresh = true, latent = null;
+  const later = run => {
+    const first = !latent;
+    latent = run;
+    if (first) (function tick() { if (busy()) return setTimeout(tick, 30); const next = latent; latent = null; next(); })();
+  };
   const sideways = step => {
+    if (busy()) { if (fresh) later(() => sideways(step)); return true; }
     glass(-1);
     if (open.turner?.turn(step)) return true;
     const { room, which } = open, last = parts(room).length - 1;
@@ -291,6 +310,7 @@
     return true;
   };
   const upward = step => {
+    if (busy()) { if (fresh) later(() => upward(step)); return true; }
     const order = links.map(a => a.hash.slice(1));
     const next = order[order.indexOf(open.room.id) + step];
     if (next) location.replace(`#${next}`);
@@ -311,7 +331,7 @@
     const [far, across] = drag.axis === 'y' ? [dy, dx] : [dx, dy];
     const quick = e.timeStamp - drag.at < 300;
     if (Math.abs(far) > Math.abs(across) * 1.1 && (Math.abs(far) > 34 || (final && quick && Math.abs(far) > 14))) {
-      drag.spent = true;
+      drag.spent = true; fresh = true;
       (drag.axis === 'y' ? upward : sideways)(far < 0 ? 1 : -1);
     }
   };
@@ -353,7 +373,7 @@
     against = size > 4 && Math.sign(far) === -way ? against + 1 : 0;
     const again = held && e.timeStamp - fired > 420 && (climbing || against > 1);
     heard = e.timeStamp; last = size;
-    if (rested || again) { sum = [0, 0]; held = false; }
+    if (rested || again) { sum = [0, 0]; held = false; fresh = rested; }
     if (held) { low = Math.min(low, size); return; }
     sum[0] += dx; sum[1] += dy;
     const across = Math.abs(sum[0]), along = Math.abs(sum[1]), most = Math.max(across, along);

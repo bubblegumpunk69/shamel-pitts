@@ -617,7 +617,7 @@ html,body{overscroll-behavior:none}   /* no rubber-band, and no Back swipe, unde
   body[data-artist=signal] #artist h2{position:relative;width:auto;height:auto;margin:-11px 0 0;overflow:visible;clip-path:none}
   body[data-artist=signal] .sname{display:none}
   .room.stage#tribe .part,.room.stage#artist .part:not([data-part=Portrait]){justify-content:flex-start;align-items:flex-start;padding:0}
-  .stage#artist .honours-row{align-self:flex-start}
+  .stage#artist .honours-col{align-self:flex-start}
   .stage .part>.life{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:48px;align-items:start;width:100%;max-width:68rem}
   .life .lead,.life .training{grid-column:auto;margin:0;max-width:none;font-size:clamp(19px,1.7vw,30px);line-height:1.42;letter-spacing:-.017em;text-wrap:pretty}
 }
@@ -650,39 +650,29 @@ html,body{overscroll-behavior:none}   /* no rubber-band, and no Back swipe, unde
 .pause[hidden]{display:block;opacity:0;visibility:hidden}
 
 /* ---------- one reading line. The words that are read, not looked at (the artist's life and honours, TRIBE's purpose,
-   practice and people, every work's credits, and the way to reach them), all start on the same line: the golden section
+   practice and people, and every work's credits), all start on the same line: the golden section
    of the window (0.382 of its height), so they sit nearer the middle than the top, the same place on every page. */
-.honours-row{display:flex;align-items:center;gap:clamp(56px,9vw,160px);text-align:left}
-.faculty{display:inline-flex;flex-direction:column;align-items:center;font-size:clamp(18px,1.5vw,23px);line-height:1.4}
-.faculty h3{font:inherit;opacity:.58;margin:0 0 14px}
-.faculty ul{list-style:none;margin:0;padding:0;text-align:left}
+.honours-col{display:flex;flex-direction:column;align-items:flex-start;gap:clamp(22px,4.4dvh,44px);text-align:left;font-size:clamp(18px,1.5vw,23px);line-height:1.4}
+.faculty h3{font:inherit;opacity:.58;margin:0 0 10px}
+.faculty ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:0 clamp(24px,3vw,56px)}
 .life .ln{display:inline}
 .stage .part>.life{container-type:inline-size}
-@media (max-width:859px){.honours-row{flex-direction:column;align-items:flex-start;gap:28px}.faculty{align-items:flex-start}}
+@media (max-width:859px){.life p+p{margin-top:1.1em}}
 @media (min-width:860px){
   body{--read:max(0px,calc(38.2dvh - var(--edge) - var(--a)))}
   .room.stage#tribe .part,.room.stage#artist .part:not([data-part=Portrait]){padding-top:var(--read)}
   .work .part[data-part=Credits]{padding-top:var(--read)}
-  #contact .part{justify-content:flex-start;align-items:flex-start;text-align:left;padding-top:max(0px,calc(38.2dvh - var(--edge)))}
-  .reach{align-items:flex-start}
-  .reach .big{font-size:clamp(21px,1.75vw,28px);margin-top:4px}
+  .reach .big{font-size:clamp(21px,1.75vw,28px)}
 }
 
 /* the second pass: dates on the line; TRIBE a pinch higher; the life set a line at a time; contact composed */
 @media (min-width:860px){
   .work .part[data-part=Dates]{padding-top:var(--read)}
   .room.stage#tribe .part{padding-top:max(0px,calc(var(--read) - 3dvh))}
-  .stage .part>.life{display:grid;grid-template-columns:minmax(0,1fr);row-gap:clamp(22px,4.4dvh,46px);width:100%;max-width:68rem}
-  .life .lead{font-size:clamp(22px,min(4.7cqi,6.3dvh),60px);line-height:1.1;letter-spacing:-.036em;max-width:none;text-wrap:nowrap}
+  /* the life: two equal columns, one size, every line its own */
+  .stage .part>.life{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(40px,5vw,96px);align-items:start;width:100%;max-width:none}
+  .life p{margin:0;font-size:clamp(17px,min(2.12cqi,3.1dvh),34px);line-height:1.32;letter-spacing:-.02em}
   .life .ln{display:block;white-space:nowrap}
-  .life .training{margin:0 0 0 41.6%;max-width:30em;font-size:clamp(16px,1.3vw,21px);line-height:1.45;letter-spacing:-.012em}
-  .room.stage#artist .part[data-part=Life]{padding-top:max(0px,min(var(--read),calc(100dvh - 2 * var(--edge) - var(--a) - 440px)))}
-  /* contact: one left edge, the label and the address, the other ways beneath on a fixed column, the foot on the foot line */
-  #contact .part{padding-bottom:0}
-  .reach{flex:1 1 auto;align-self:stretch;gap:0}
-  .reach>p:first-child{margin:0 0 clamp(26px,5dvh,48px)}
-  .reach dl{grid-template-columns:7.5em auto;gap:7px 0}
-  .reach>p.small{margin-top:auto}
 }
 
 /* the links in the words are underlined, not arrowed */
