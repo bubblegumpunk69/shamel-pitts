@@ -55,7 +55,12 @@
   const LOCK = 650;
   const busy = () => turning || performance.now() - began < LOCK;
   let queued = null;
-  const pass = (axis, way, what, swap, again) => {
+  // when the ground changes between dark and light, the whole page makes one move: words and index leave together, the ground
+  // eases across by itself, and the new page comes up once it has nearly settled. (Nothing is ever read on a half-way grey.)
+  const DARK = new Set(['stage', 'hole', 'touch', 'black', 'blood', 'oxblood', 'gold']);
+  const SHIFT = 340;
+  const chrome = () => [document.querySelector('header'), document.querySelector('.index'), document.querySelector('.pause:not([hidden])')].filter(e => e && e.getClientRects().length);
+  const pass = (axis, way, what, swap, again, flip = false) => {
     if (calm()) return swap();
     if (busy()) {
       const first = !queued;
@@ -64,18 +69,20 @@
       return;
     }
     turning = true; began = performance.now();
-    const going = what().flatMap(e => [
+    const keep = flip ? chrome() : [];
+    const going = [...what(), ...keep.filter(e => !what().includes(e))].flatMap(e => [
       e.animate([{ opacity: 0 }], { duration: 240, easing: FADE, fill: 'forwards' }),
       ...free(e) ? [e.animate([{ translate: drift(axis, -way * 12) }], { duration: 240, easing: OUT, fill: 'forwards' })] : []]);
     let done = false;
     const arrive = () => {
       if (done) return;
       done = true;
+      if (flip) document.body.classList.add('shift');
       swap();
       for (const a of going) a.cancel();
-      const here = what();
+      const here = [...what(), ...keep.filter(e => !what().includes(e))];
       const coming = here.flatMap((e, i) => {
-        const delay = Math.min(i, 3) * 50;
+        const delay = Math.min(i, 3) * 50 + (flip ? SHIFT : 0);
         return [
           e.animate([{ opacity: 0, offset: 0 }], { duration: 560, delay, easing: FADE, fill: 'backwards' }),
           ...free(e) ? [e.animate([{ translate: drift(axis, way * 20), offset: 0 }], { duration: 760, delay, easing: ARRIVE, fill: 'backwards' })] : []];
@@ -83,8 +90,9 @@
       for (const a of coming) a.pause();
       const pictures = here.flatMap(e => [...e.querySelectorAll('img')]).filter(img => img.getClientRects().length);
       Promise.race([Promise.all(pictures.map(img => img.decode().catch(() => {}))), new Promise(r => setTimeout(r, 260))])
-        .then(() => frames(() => { turning = false; for (const a of coming) a.play(); }));
-      setTimeout(() => { turning = false; for (const a of coming) if (a.playState === 'paused') a.play(); }, 800);
+        .then(() => frames(() => { for (const a of coming) a.play(); setTimeout(() => { turning = false; }, flip ? SHIFT : 0); }));
+      setTimeout(() => { for (const a of coming) if (a.playState === 'paused') a.play(); setTimeout(() => { turning = false; }, flip ? SHIFT : 0); }, 800);
+      if (flip) setTimeout(() => document.body.classList.remove('shift'), 1500);
     };
     // the last faded frame is drawn before anything is changed
     Promise.all(going.map(a => a.finished)).then(() => frames(arrive), () => frames(arrive));
@@ -252,7 +260,9 @@
     const order = [null, ...rooms];
     // do the dancers have a place in one part and none in the other? (on a phone, the cover is such a place)
     const all = axis === 'x' && ((parts(room)[which]?.dataset.wide !== undefined) !== (open.part?.dataset.wide !== undefined) || (which < 0) !== (open.which < 0));
-    pass(axis, Math.sign(axis === 'x' ? which - open.which : order.indexOf(room) - order.indexOf(here)) || 1, () => sheet(axis, all), show, change);
+    const dark = t => DARK.has(t);
+    const flip = !!(axis === 'y' && room && here && dark(document.body.dataset.tone) !== dark(room.dataset.tone ?? 'paper'));
+    pass(axis, Math.sign(axis === 'x' ? which - open.which : order.indexOf(room) - order.indexOf(here)) || 1, () => sheet(axis, all), show, change, flip);
   };
 
   // on a phone the name opens the index, as on the homepage; from the index it goes home
@@ -429,18 +439,6 @@
   document.documentElement.classList.remove('sorting');
   getComputedStyle(document.body).backgroundColor;                              // settle the first tone before any easing
   document.body.classList.add('eased');
-  // The two headings over the honours stand on one axis: the middle of the space between the second school and the third
-  for (const col of document.querySelectorAll('.honours-col')) {
-    const place = () => {
-      const li = [...col.querySelectorAll('.faculty li')];
-      if (li.length < 4 || !col.offsetWidth) return;
-      const c = col.getBoundingClientRect(), a = li[1].getBoundingClientRect(), b = li[2].getBoundingClientRect();
-      if (Math.abs(a.top - b.top) > 2) col.style.removeProperty('--axis');                   // two by two: the headings stay at the left
-      else col.style.setProperty('--axis', ((a.right + b.left) / 2 - c.left).toFixed(1) + 'px');
-    };
-    new ResizeObserver(place).observe(col);
-    document.fonts?.ready.then(place);
-  }
   // No picture is ever drawn half-downloaded: it stays invisible until it is whole, then comes in at once. When the page
   // has loaded, every photograph is fetched, so that most are already waiting by the time a swipe brings them.
   const hold = img => {
