@@ -781,7 +781,7 @@ img[data-wait]{opacity:0}
 @media (min-width:860px){
   .stage .part>.life{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px}
   .life p:first-child{grid-column:1}.life p+p{grid-column:2}
-  .honours-col{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px;width:100%;max-width:none;margin:0}
+  .honours-col{display:grid;grid-template-columns:11em max-content;column-gap:0;width:max-content;max-width:none;margin:0}
   .honours-col .faculty{grid-column:1}.honours-col .awards{grid-column:2;margin-top:0}
   .faculty ul{display:block}
   .honours-col .honours{grid-template-columns:3.5em max-content;max-width:none;width:max-content}
