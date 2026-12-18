@@ -148,30 +148,15 @@ window.emblems = async () => {
     return `rgb(${[4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s]
       .map(c => Math.round(255 * Math.min(1, Math.max(0, encoded(c))))).join(',')})`;
   };
-  const YELLOW = '#f4cf4a', JADE = '#1fa47a', ROSE = '#f590c4', TURN = 7;          // seconds each printing holds, its change included
-  const washed = t => {                                                           // 0: first printing, 1: second
-    const q = ((t / TURN) % 2 + 2) % 2, ease = v => v * v * (3 - 2 * v), f = .42;
-    return q < 1 - f ? 0 : q < 1 ? ease((q - 1 + f) / f) : q < 2 - f ? 1 : 1 - ease((q - 2 + f) / f);
-  };
-
-  // three studies for TRIBE's crowd, shown with ?tribe=1, 2 or 3 (nothing is shown unless asked for). Colour only from his own work:
-  // the reds, the black and the white, and the bronze of Black Hole
-  const study = new URLSearchParams(location.search).get('tribe');
-  const BRONZE = ['#4a3817', '#8c7040', '#d7bb7d', '#8c7040'], GREY = '#8a8a86', GOLD = '#d7bb7d', OXBLOOD = '#6e1410';
-  const along = (ramp, x) => { const n = ramp.length, k = ((x % n) + n) % n, i = Math.floor(k); return between(ramp[i], ramp[(i + 1) % n], k - i); };
-  const tint = (study, ink, c, t, row, i) => {
-    const n = row * 4 + i, lag = t - (i + row * .5) * .32;
-    if (study === '1') return between([RED, ink, GREY][c], [ink, GREY, RED][c], washed(lag));                           // red, ink, stone: the three trade places, nothing else
-    if (study === '2') return along(BRONZE, lag * .16 + n * .38);                                                       // Black Hole's bronze, turning like light on metal
-    if (study === '3') {                                                                                                // a red crowd, and one bronze light passing through it
-      const d = Math.abs(((t * .55 - n) % 12 + 18) % 12 - 6), w = Math.max(0, 1 - d / 1.7), e = w * w * (3 - 2 * w);
-      return between((i + row) % 2 ? OXBLOOD : RED, GOLD, e);
-    }
-    return null;
+  // TRIBE's crowd: red and oxblood bodies, and one bronze light (the bronze of Black Hole) passing through them one at a time
+  const GOLD = '#d7bb7d', OXBLOOD = '#6e1410';
+  const lit = (n, t, row, i) => {
+    const d = Math.abs(((t * .55 - n) % 12 + 18) % 12 - 6), w = Math.max(0, 1 - d / 1.7), e = w * w * (3 - 2 * w);
+    return between((i + row) % 2 ? OXBLOOD : RED, GOLD, e);
   };
 
   const dance = window.improvise(frames - 1, 48, true), start = dance.begin(48);
-  const RED = '#cf2f1f', PINK = '#f6a8bc', BLACK = '#000000', WHITE = '#ffffff', SKY = '#a3c6e0';
+  const RED = '#cf2f1f', PINK = '#f6a8bc', BLACK = '#000000', WHITE = '#ffffff';
   // a body set down: centre of the figure's ground (46, 65) at x, y
   const place = (s, x, y, flip, turn = 0, ax = 46, ay = 65) => new DOMMatrix().translateSelf(x, y).rotateSelf(turn * 180 / Math.PI).scaleSelf(flip ? -s : s, s).translateSelf(-ax, -ay);
   const body = (frame, m) => { const p = new Path2D(); p.addPath(shape(frame).path, m); return p; };
@@ -246,8 +231,7 @@ window.emblems = async () => {
       const s = stage.narrow ? Math.min(w / 112, top / 156) : Math.min(h / 122, (w - 500) / 92);
       const cx = stage.narrow ? w / 2 : w - 54 * s, cy = stage.narrow ? top / 2 - 6 * s : 12 + 78 * s;
       for (let row = 0; row < 3; row++) for (let i = 0; i < 4; i++) {
-        const c = (i + row * 2) % 3;
-        pen.fillStyle = tint(study, ink, c, t, row, i) ?? between([ink, SKY, RED][c], [YELLOW, JADE, ROSE][c], washed(t - (i + row * .5) * .32));
+        pen.fillStyle = lit(row * 4 + i, t, row, i);
         pen.fill(body(at((row * 4 + i) * .07), place(s, cx + (i - 1.5 + (row - 1) * .34) * 17 * s, cy + (row - 1) * 29 * s)), 'evenodd');
       }
     },

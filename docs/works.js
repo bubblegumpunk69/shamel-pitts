@@ -429,7 +429,46 @@
   document.documentElement.classList.remove('sorting');
   getComputedStyle(document.body).backgroundColor;                              // settle the first tone before any easing
   document.body.classList.add('eased');
-  addEventListener('load', () => { for (const img of document.querySelectorAll('.plate img')) img.decode().catch(() => {}); });
+  // The two headings over the honours stand on one axis: the middle of the space between the second school and the third
+  for (const col of document.querySelectorAll('.honours-col')) {
+    const place = () => {
+      const li = [...col.querySelectorAll('.faculty li')];
+      if (li.length < 4 || !col.offsetWidth) return;
+      const c = col.getBoundingClientRect(), a = li[1].getBoundingClientRect(), b = li[2].getBoundingClientRect();
+      if (Math.abs(a.top - b.top) > 2) col.style.removeProperty('--axis');                   // two by two: the headings stay at the left
+      else col.style.setProperty('--axis', ((a.right + b.left) / 2 - c.left).toFixed(1) + 'px');
+    };
+    new ResizeObserver(place).observe(col);
+    document.fonts?.ready.then(place);
+  }
+  // No picture is ever drawn half-downloaded: it stays invisible until it is whole, then comes in at once. When the page
+  // has loaded, every photograph is fetched, so that most are already waiting by the time a swipe brings them.
+  const hold = img => {
+    if (img.complete && img.naturalWidth) return;
+    img.classList.add('late');
+    img.dataset.wait = '';
+    const whole = () => delete img.dataset.wait;
+    img.decode().then(whole, whole);
+  };
+  for (const img of document.images) hold(img);
+  let warmed = false;
+  const warm = () => {
+    if (warmed) return;
+    warmed = true;
+    const here = location.hash.slice(1).split('/')[0];
+    const queue = [...document.images].sort((a, b) => (b.closest('.room')?.id === here) - (a.closest('.room')?.id === here));
+    const lane = async () => {                                                   // the open room's pictures first, two at a time
+      while (queue.length) {
+        const img = queue.shift();
+        img.loading = 'eager';
+        await Promise.race([img.decode().catch(() => {}), new Promise(r => setTimeout(r, 6000))]);
+      }
+    };
+    lane(); lane();
+  };
+  addEventListener('load', warm);
+  setTimeout(warm, 2500);                                                       // a slow page does not hold the pictures back
+
 })();
 
 // An upcoming date under the pointer (or keyboard) says "Tickets". The same line may be drawn twice, once over
