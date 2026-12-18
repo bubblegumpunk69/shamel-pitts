@@ -732,3 +732,7 @@ img[data-wait]{opacity:0}
   .parts button::after{content:"";position:absolute;inset:-6px -8px}
   .name::after{content:"";position:absolute;inset:-11px -8px}
 }
+
+/* Safari, while a picture is moving: the first row of a letterboxed picture is smeared sideways into the black beside it (one hairline of red).
+   Every picture is cut one pixel short at the top and bottom, which nothing can see, and the smear has nowhere to be. */
+.plate img,.plate video,.photos img,.facade img{clip-path:inset(1px 0)}
