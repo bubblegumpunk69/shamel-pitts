@@ -33,7 +33,7 @@
   // and the next follows from the other side, its title first. Nothing may snap: the fade is eased at both ends,
   // apart from the movement; the old page is gone from the glass before the new one is put up; and the new one
   // moves only once it has been laid out and its pictures can be drawn.
-  const FADE = 'cubic-bezier(.4,0,.6,1)', OUT = 'cubic-bezier(.4,0,.8,.6)', ARRIVE = 'cubic-bezier(.16,1,.3,1)';
+  const FADE = 'cubic-bezier(.4,0,.6,1)', OUT = 'cubic-bezier(.4,0,.8,.6)', ARRIVE = 'cubic-bezier(.2,.6,.2,1)';
   // what is on the page now: all of it between rooms; within a room the title and tabs stay where they are, and the
   // dancers too unless the next part has no place for them
   const sheet = (axis, all) => {
@@ -48,47 +48,27 @@
   const free = e => !e.querySelector('.sig');                    // even a movement of nothing would unpin it
   const calm = () => still.matches || document.hidden;
   const frames = then => requestAnimationFrame(() => requestAnimationFrame(then));
-  let dragged = [], lean = '', turning = false;
+  let turning = false;
   let began = -1e9;
-  const loose = () => { for (const e of dragged) e.style.translate = e.style.opacity = ''; dragged = []; };
-  const follow = (axis, far) => {                                             // a finger on the glass: the page gives with it
-    if (calm() || turning || !open) return;
-    const given = 1 - Math.exp(-Math.abs(far) / 150), px = Math.sign(far) * 72 * given;
-    if (!dragged.length || lean !== axis) {
-      loose(); dragged = sheet(axis); lean = axis;
-      for (const e of dragged) for (const a of e.getAnimations()) if (!a.animationName) a.finish();   // or it would not be felt
-    }
-    for (const e of dragged) { if (free(e)) e.style.translate = drift(axis, px); e.style.opacity = 1 - .48 * given; }
-  };
-  const settle = () => {                                                      // let go too soon: it eases home
-    for (const e of dragged) {
-      const { translate, opacity } = e.style;
-      e.style.translate = e.style.opacity = '';
-      if (translate) e.animate([{ translate, offset: 0 }], { duration: 620, easing: ARRIVE });
-      e.animate([{ opacity, offset: 0 }], { duration: 420, easing: FADE });
-    }
-    dragged = [];
-  };
   const pass = (axis, way, what, swap) => {
-    if (calm()) { loose(); return swap(); }
+    if (calm()) return swap();
     if (turning || performance.now() - began < 900) return;                   // the address is read at the swap; a coasting hand has had time to stop
     turning = true; began = performance.now();
     const going = what().flatMap(e => [
-      e.animate([{ opacity: 0 }], { duration: 270, easing: FADE, fill: 'forwards' }),
-      ...free(e) ? [e.animate([{ translate: drift(axis, -way * 24) }], { duration: 270, easing: OUT, fill: 'forwards' })] : []]);
+      e.animate([{ opacity: 0 }], { duration: 240, easing: FADE, fill: 'forwards' }),
+      ...free(e) ? [e.animate([{ translate: drift(axis, -way * 12) }], { duration: 240, easing: OUT, fill: 'forwards' })] : []]);
     let done = false;
     const arrive = () => {
       if (done) return;
       done = true;
-      loose();
       swap();
       for (const a of going) a.cancel();
       const here = what();
       const coming = here.flatMap((e, i) => {
-        const delay = Math.min(i, 3) * 60;
+        const delay = Math.min(i, 3) * 50;
         return [
-          e.animate([{ opacity: 0, offset: 0 }], { duration: 620, delay, easing: FADE, fill: 'backwards' }),
-          ...free(e) ? [e.animate([{ translate: drift(axis, way * 40), offset: 0 }], { duration: 950, delay, easing: ARRIVE, fill: 'backwards' })] : []];
+          e.animate([{ opacity: 0, offset: 0 }], { duration: 560, delay, easing: FADE, fill: 'backwards' }),
+          ...free(e) ? [e.animate([{ translate: drift(axis, way * 20), offset: 0 }], { duration: 760, delay, easing: ARRIVE, fill: 'backwards' })] : []];
       });
       for (const a of coming) a.pause();
       const pictures = here.flatMap(e => [...e.querySelectorAll('img')]).filter(img => img.getClientRects().length);
@@ -142,7 +122,6 @@
     const turn = by => {
       const to = Math.max(0, Math.min(pages.length - 1, at + by));
       if (to === at) return false;
-      settle();
       // the dancer's coloured copy of the words leaves and arrives with them
       pass('x', by, () => [list, knocks.get(open?.part)?.querySelector('[data-flow]')].filter(Boolean), () => { at = to; put(); knock(); paint(); });
       return true;
@@ -317,35 +296,46 @@
     if (next) location.replace(`#${next}`);
     return !!next;
   };
-  let drag = null;
+  // a finger never moves the page: it is read, and the page turns once, from its place
+  let drag = null, idle = null;
   addEventListener('touchstart', e => {
     const { clientX: x, clientY: y } = e.touches[0];
     // not two fingers, a zoomed page, the screen's edges (the phone's own Back), or a video being scrubbed
+    idle = e.touches.length === 1 && !open && !(window.visualViewport?.scale > 1.01) ? { x, y, target: e.target } : null;
     drag = e.touches.length === 1 && open && !(window.visualViewport?.scale > 1.01) && x > 24 && x < innerWidth - 24 && !e.target.closest('video, input')
-      ? { x, y, target: e.target, at: e.timeStamp, axis: null } : null;
+      ? { x, y, target: e.target, at: e.timeStamp, axis: null, spent: false } : null;
   }, { passive: true });
+  const read = (e, final) => {
+    const t = (final ? e.changedTouches : e.touches)[0];
+    const dx = t.clientX - drag.x, dy = t.clientY - drag.y;
+    const [far, across] = drag.axis === 'y' ? [dy, dx] : [dx, dy];
+    const quick = e.timeStamp - drag.at < 300;
+    if (Math.abs(far) > Math.abs(across) * 1.1 && (Math.abs(far) > 34 || (final && quick && Math.abs(far) > 14))) {
+      drag.spent = true;
+      (drag.axis === 'y' ? upward : sideways)(far < 0 ? 1 : -1);
+    }
+  };
   addEventListener('touchmove', e => {
+    if (idle && e.touches.length === 1 && e.cancelable) {                      // the list of pages itself is not pulled either
+      const dx = e.touches[0].clientX - idle.x, dy = e.touches[0].clientY - idle.y;
+      if ((dx || dy) && !scrolls(idle.target, Math.abs(dy) > Math.abs(dx), Math.abs(dy) > Math.abs(dx) ? dy : dx)) e.preventDefault();
+    }
     if (!drag) return;
     if (e.touches.length > 1) { drag = null; return; }
-    const dx = e.touches[0].clientX - drag.x, dy = e.touches[0].clientY - drag.y;
     if (!drag.axis) {
+      const dx = e.touches[0].clientX - drag.x, dy = e.touches[0].clientY - drag.y;
       if (!dx && !dy) return;
       drag.axis = Math.abs(dy) > Math.abs(dx) ? 'y' : 'x';
       if (scrolls(drag.target, drag.axis === 'y', drag.axis === 'y' ? dy : dx)) { drag = null; return; }
     }
-    if (e.cancelable) e.preventDefault();
-    follow(drag.axis, drag.axis === 'y' ? dy : dx);
+    if (e.cancelable) e.preventDefault();                                       // nothing pulls, nothing refreshes
+    if (!drag.spent) read(e, false);
   }, { passive: false });
   addEventListener('touchend', e => {
-    if (!drag?.axis || !open) { drag = null; return; }
-    const dx = e.changedTouches[0].clientX - drag.x, dy = e.changedTouches[0].clientY - drag.y;
-    const [far, across] = drag.axis === 'y' ? [dy, dx] : [dx, dy];
-    const meant = Math.abs(far) > Math.abs(across) * 1.1 && (Math.abs(far) > 30 || (Math.abs(far) > 14 && e.timeStamp - drag.at < 300));
-    const axis = drag.axis;
+    if (drag?.axis && !drag.spent && open) read(e, true);
     drag = null;
-    if (!meant || !(axis === 'y' ? upward : sideways)(far < 0 ? 1 : -1)) settle();
   }, { passive: true });
-  addEventListener('touchcancel', () => { drag = null; settle(); }, { passive: true });
+  addEventListener('touchcancel', () => { drag = null; }, { passive: true });
 
   // two fingers on a trackpad do what one does on a phone, and a light touch is enough. One swipe is one step. The
   // coasting that follows only fades (with the odd doubled reading), so a second swipe is told from it by pushing:
