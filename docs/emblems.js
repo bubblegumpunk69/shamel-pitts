@@ -154,6 +154,24 @@ window.emblems = async () => {
     return q < 1 - f ? 0 : q < 1 ? ease((q - 1 + f) / f) : q < 2 - f ? 1 : 1 - ease((q - 2 + f) / f);
   };
 
+  // three studies for TRIBE's crowd, shown with ?tribe=1, 2 or 3 (nothing is shown unless asked for)
+  const lch = (L, C, deg) => {
+    const A = C * Math.cos(deg * Math.PI / 180), B = C * Math.sin(deg * Math.PI / 180);
+    const l = (L + .3963377774 * A + .2158037573 * B) ** 3, m = (L - .1055613458 * A - .0638541728 * B) ** 3, s = (L - .0894841775 * A - 1.291485548 * B) ** 3;
+    return `rgb(${[4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s]
+      .map(c => Math.round(255 * Math.min(1, Math.max(0, encoded(c))))).join(',')})`;
+  };
+  const study = new URLSearchParams(location.search).get('tribe');
+  const HEAT = ['#5b0a14', '#cf2f1f', '#ff6a1a', '#ffc21a', '#ff7fb0', '#7d1e6b'];       // a ramp the colour travels along, and round again
+  const ramp = x => { const n = HEAT.length, k = ((x % n) + n) % n, i = Math.floor(k); return between(HEAT[i], HEAT[(i + 1) % n], k - i); };
+  const tint = (study, ink, c, t, row, i) => {
+    const k = i + row * 2, lag = t - (i + row * .5) * .32;
+    if (study === '1') return between(...[[ink, '#1b2cff', '#cf2f1f'], ['#cf2f1f', ink, '#1b2cff']].map(a => a[c]), washed(lag));   // three flat inks that trade places
+    if (study === '2') return ramp(lag * .22 + k * .55);                                                                    // heat travelling through the crowd
+    if (study === '3') return lch(.74, .17, (lag * 34 + k * 31) % 360);                                                     // one full turn of the hues, a wave through the crowd
+    return null;
+  };
+
   const dance = window.improvise(frames - 1, 48, true), start = dance.begin(48);
   const RED = '#cf2f1f', PINK = '#f6a8bc', BLACK = '#000000', WHITE = '#ffffff', SKY = '#a3c6e0';
   // a body set down: centre of the figure's ground (46, 65) at x, y
@@ -231,7 +249,7 @@ window.emblems = async () => {
       const cx = stage.narrow ? w / 2 : w - 54 * s, cy = stage.narrow ? top / 2 - 6 * s : 12 + 78 * s;
       for (let row = 0; row < 3; row++) for (let i = 0; i < 4; i++) {
         const c = (i + row * 2) % 3;
-        pen.fillStyle = between([ink, SKY, RED][c], [YELLOW, JADE, ROSE][c], washed(t - (i + row * .5) * .32));
+        pen.fillStyle = tint(study, ink, c, t, row, i) ?? between([ink, SKY, RED][c], [YELLOW, JADE, ROSE][c], washed(t - (i + row * .5) * .32));
         pen.fill(body(at((row * 4 + i) * .07), place(s, cx + (i - 1.5 + (row - 1) * .34) * 17 * s, cy + (row - 1) * 29 * s)), 'evenodd');
       }
     },
