@@ -56,7 +56,10 @@
     Object.assign(WORLDS.paper, { ink: BLACK, ramp: '#000000 #e8577f #e8577f #3c89c4 #3c89c4', quiet: .55 });
     WORLDS.night.ramp = '#ffffff #ffffff #f6a8bc #9fcdee #9fcdee';
   }
-  const PAST = GUEST ? ['#ffffff', GUEST[0], '#000000'] : PURE ? ['#ffffff', '#000000'] : REFINED ? ['#ffffff', '#0b533b', '#172c8c'] : (JEWEL === 'echoes' || JEWEL === 'pair') && ['#ffffff', '#f4b3a2', '#8f140c', '#4c0906', '#0b533b', '#172c8c', '#000000'];   // newest first
+  // ?mix=green | blue | five: the same white figure and pink echo, with the oldest echo (the shadow) in deep green, in deep blue,
+  // or the whole spectrum of his colours in a line: white, pink, green, blue, black.
+  const MIXES = { green: ['#ffffff', '#f4a7bb', '#0f6b4f'], blue: ['#ffffff', '#f4a7bb', '#172c8c'], five: ['#ffffff', '#f4a7bb', '#0f6b4f', '#172c8c', '#000000'] }[new URLSearchParams(location.search).get('mix')];
+  const PAST = MIXES ? MIXES : GUEST ? ['#ffffff', GUEST[0], '#000000'] : PURE ? ['#ffffff', '#000000'] : REFINED ? ['#ffffff', '#0b533b', '#172c8c'] : (JEWEL === 'echoes' || JEWEL === 'pair') && ['#ffffff', '#f4b3a2', '#8f140c', '#4c0906', '#0b533b', '#172c8c', '#000000'];   // newest first
   const OPENING = 2.5, HUGE = 1.15, STILL = .3, APART = .5;    // seconds: huge on arriving (long enough to read); huge on a tap; still after the cut; least between two cuts (flashing)
   const query = new URLSearchParams(location.search);
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -411,7 +414,7 @@
     flatPen.clearRect(0, 0, layers.red.canvas.width, layers.red.canvas.height);   // the red is the page behind the dots
     flatPen.setTransform(dpr * scale, 0, 0, dpr * scale, dpr * originX, dpr * originY);
     let last = null, path = null;
-    const most = PURE ? 1 : REFINED || GUEST ? 2 : 6, span = PURE ? Math.min(back, .45) : REFINED || GUEST ? Math.min(back, 1) : back;
+    const most = MIXES ? MIXES.length - 1 : PURE ? 1 : REFINED || GUEST ? 2 : 6, span = PURE ? Math.min(back, .45) : REFINED || GUEST ? Math.min(back, 1) : back;
     for (let k = ECHO && !solid && back > .01 ? most : 0; k >= 0; k--) {
       const f = frameAt(t - k / most * span);
       if (f !== last) { path = new Path2D(curve(trace(f))); last = f; }
