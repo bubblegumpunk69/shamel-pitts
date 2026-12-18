@@ -107,7 +107,7 @@
     layer.classList.add('knock');
     layer.inert = true;
     layer.setAttribute('aria-hidden', 'true');
-    layer.style.color = room.dataset.knock;
+    layer.style.color = room.dataset.knock === 'invert' ? (getComputedStyle(document.body).getPropertyValue('--fg').trim() === '#fff' ? '#000000' : '#ffffff') : room.dataset.knock;   // 'invert': the opposite of the page's ink
     layer.style.clipPath = 'inset(50%)';
     for (const e of layer.querySelectorAll('[id]')) e.removeAttribute('id');
     part.after(layer);
@@ -263,6 +263,7 @@
   });
   addEventListener('hashchange', change);
   narrow.addEventListener('change', show);
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => knock());
   let waiting, width = innerWidth, height = innerHeight;
   addEventListener('resize', () => {
     if (innerWidth === width && Math.abs(innerHeight - height) < 120) return;
