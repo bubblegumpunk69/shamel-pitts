@@ -154,21 +154,19 @@ window.emblems = async () => {
     return q < 1 - f ? 0 : q < 1 ? ease((q - 1 + f) / f) : q < 2 - f ? 1 : 1 - ease((q - 2 + f) / f);
   };
 
-  // three studies for TRIBE's crowd, shown with ?tribe=1, 2 or 3 (nothing is shown unless asked for)
-  const lch = (L, C, deg) => {
-    const A = C * Math.cos(deg * Math.PI / 180), B = C * Math.sin(deg * Math.PI / 180);
-    const l = (L + .3963377774 * A + .2158037573 * B) ** 3, m = (L - .1055613458 * A - .0638541728 * B) ** 3, s = (L - .0894841775 * A - 1.291485548 * B) ** 3;
-    return `rgb(${[4.0767416621 * l - 3.3077115913 * m + .2309699292 * s, -1.2684380046 * l + 2.6097574011 * m - .3413193965 * s, -.0041960863 * l - .7034186147 * m + 1.707614701 * s]
-      .map(c => Math.round(255 * Math.min(1, Math.max(0, encoded(c))))).join(',')})`;
-  };
+  // three studies for TRIBE's crowd, shown with ?tribe=1, 2 or 3 (nothing is shown unless asked for). Colour only from his own work:
+  // the reds, the black and the white, and the bronze of Black Hole
   const study = new URLSearchParams(location.search).get('tribe');
-  const HEAT = ['#5b0a14', '#cf2f1f', '#ff6a1a', '#ffc21a', '#ff7fb0', '#7d1e6b'];       // a ramp the colour travels along, and round again
-  const ramp = x => { const n = HEAT.length, k = ((x % n) + n) % n, i = Math.floor(k); return between(HEAT[i], HEAT[(i + 1) % n], k - i); };
+  const BRONZE = ['#4a3817', '#8c7040', '#d7bb7d', '#8c7040'], GREY = '#8a8a86', GOLD = '#d7bb7d', OXBLOOD = '#6e1410';
+  const along = (ramp, x) => { const n = ramp.length, k = ((x % n) + n) % n, i = Math.floor(k); return between(ramp[i], ramp[(i + 1) % n], k - i); };
   const tint = (study, ink, c, t, row, i) => {
-    const k = i + row * 2, lag = t - (i + row * .5) * .32;
-    if (study === '1') return between(...[[ink, '#1b2cff', '#cf2f1f'], ['#cf2f1f', ink, '#1b2cff']].map(a => a[c]), washed(lag));   // three flat inks that trade places
-    if (study === '2') return ramp(lag * .22 + k * .55);                                                                    // heat travelling through the crowd
-    if (study === '3') return lch(.74, .17, (lag * 34 + k * 31) % 360);                                                     // one full turn of the hues, a wave through the crowd
+    const n = row * 4 + i, lag = t - (i + row * .5) * .32;
+    if (study === '1') return between([RED, ink, GREY][c], [ink, GREY, RED][c], washed(lag));                           // red, ink, stone: the three trade places, nothing else
+    if (study === '2') return along(BRONZE, lag * .16 + n * .38);                                                       // Black Hole's bronze, turning like light on metal
+    if (study === '3') {                                                                                                // a red crowd, and one bronze light passing through it
+      const d = Math.abs(((t * .55 - n) % 12 + 18) % 12 - 6), w = Math.max(0, 1 - d / 1.7), e = w * w * (3 - 2 * w);
+      return between((i + row) % 2 ? OXBLOOD : RED, GOLD, e);
+    }
     return null;
   };
 
