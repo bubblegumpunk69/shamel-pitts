@@ -770,17 +770,21 @@ img[data-wait]{opacity:0}
 /* a work's date starts on the first line, as on a large screen */
 @media (max-width:859px){.work .part[data-part="The work"]>.made{align-items:first baseline}}
 
-/* the archive: the line under the cursor is lit in pink (on a screen that has no cursor, the line under the finger) */
-.stories a{padding-block:.2em;margin-block:-.2em;transition:background-color .2s ease,box-shadow .2s ease,color .2s ease}
-@media (hover:hover){.stories a:hover i,.stories a:active i{color:#000}.stories a:hover{opacity:1;color:#000;background:#f6a8bc;box-shadow:-12px 0 0 #f6a8bc,12px 0 0 #f6a8bc}}
-.stories a:active{opacity:1;color:#000;background:#f6a8bc;box-shadow:-10px 0 0 #f6a8bc,10px 0 0 #f6a8bc}
-@media (prefers-color-scheme:dark){body[data-tone=paper] .stories a:hover,body[data-tone=paper] .stories a:active{color:#000}}
+/* the archive: the words under the cursor turn from black to pink (on a screen with no cursor, under the finger) */
+.stories a,.stories a i{transition:color .25s ease}
+@media (hover:hover){.stories a:hover,.stories a:hover i{opacity:1;color:#ee5b8e}}
+.stories a:active,.stories a:active i{opacity:1;color:#ee5b8e}
+@media (prefers-color-scheme:dark){body[data-tone=paper] .stories a:hover,body[data-tone=paper] .stories a:hover i,body[data-tone=paper] .stories a:active,body[data-tone=paper] .stories a:active i{color:#f6a8bc}}
 
 /* the artist, on the grid of the works: three columns. The life's two paragraphs stand side by side in the first two, the honours
    begin in the middle one, and the portrait's words start on the reading line like every other page's words. */
 @media (min-width:860px){
   .stage .part>.life{grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px}
   .life p:first-child{grid-column:1}.life p+p{grid-column:2}
-  .honours-col{margin-left:calc((100% - 48px) / 3 + 24px)}
+  .honours-col{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px;width:100%;max-width:none;margin:0}
+  .honours-col .faculty{grid-column:1}.honours-col .awards{grid-column:2;margin-top:0}
+  .faculty ul{display:block}
+  .honours-col .honours{grid-template-columns:3.5em max-content;max-width:none;width:max-content}
+  .honours-col dd{white-space:nowrap;max-width:none}
   body[data-artist=signal][data-edge=straight] .scap{top:calc(38.2dvh - .4em);font-size:var(--t-head);line-height:1.32}
 }
