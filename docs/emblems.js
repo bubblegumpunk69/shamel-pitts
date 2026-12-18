@@ -150,9 +150,15 @@ window.emblems = async () => {
   };
   // TRIBE's crowd: red and oxblood bodies, and one bronze light (the bronze of Black Hole) passing through them one at a time
   const GOLD = '#d7bb7d', OXBLOOD = '#6e1410';
+  // trials, one light each (or two): ?crowd=pink | green | blue | both
+  const LIGHTS = { pink: ['#f6a8bc'], green: ['#12805c'], blue: ['#2447d6'], both: ['#12805c', '#2447d6'] }[new URLSearchParams(location.search).get('crowd')] ?? [GOLD];
   const lit = (n, t, row, i) => {
-    const d = Math.abs(((t * .55 - n) % 12 + 18) % 12 - 6), w = Math.max(0, 1 - d / 1.7), e = w * w * (3 - 2 * w);
-    return between((i + row) % 2 ? OXBLOOD : RED, GOLD, e);
+    let colour = (i + row) % 2 ? OXBLOOD : RED;
+    LIGHTS.forEach((light, j) => {
+      const d = Math.abs(((t * .55 - n - j * 6) % 12 + 18) % 12 - 6), w = Math.max(0, 1 - d / 1.7), e = w * w * (3 - 2 * w);
+      colour = between(colour, light, e);
+    });
+    return colour;
   };
 
   const dance = window.improvise(frames - 1, 48, true), start = dance.begin(48);
