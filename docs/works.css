@@ -652,7 +652,7 @@ html,body{overscroll-behavior:none}   /* no rubber-band, and no Back swipe, unde
 .pause[hidden]{display:block;opacity:0;visibility:hidden}
 
 /* ---------- one reading line. The words that are read, not looked at (the artist's life and honours, TRIBE's purpose,
-   practice and people, and every work's credits), all start on the same line: the golden section
+   practice and people), all start on the same line: the golden section
    of the window (0.382 of its height), so they sit nearer the middle than the top, the same place on every page. */
 .honours-col{--hc:6.5em;text-align:left;display:block;width:max-content;max-width:100%}
 .honours-col h3{font:inherit;opacity:.58;margin:0}
@@ -667,13 +667,11 @@ html,body{overscroll-behavior:none}   /* no rubber-band, and no Back swipe, unde
 @media (min-width:860px){
   body{--read:max(0px,calc(38.2dvh - var(--edge) - var(--a)))}
   .room.stage#tribe .part,.room.stage#artist .part:not([data-part=Portrait]){padding-top:var(--read)}
-  .work .part[data-part=Credits]{padding-top:var(--read)}
   .reach .big{font-size:clamp(21px,1.75vw,28px)}
 }
 
 /* the second pass: dates on the line; TRIBE a pinch higher; the life set a line at a time; contact composed */
 @media (min-width:860px){
-  .work .part[data-part=Dates]{padding-top:var(--read)}
   .room.stage#tribe .part{padding-top:max(0px,calc(var(--read) - 3dvh))}
   /* the life: two equal columns, one size, every line its own */
   .stage .part>.life{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(40px,5vw,96px);align-items:start;width:100%;max-width:none}
@@ -803,18 +801,22 @@ img[data-wait]{opacity:0}
   .work .photos+.pager{margin-top:0;padding-top:0}
 }
 
-/* credits: the same list for every work, in the same order and on the same two edges (role, then name) */
+/* credits: one table for every work, in the same order. It hangs from the line the pictures hang from and takes the whole grid:
+   the role in the first column, the names from the second to the edge, so a role keeps to one line */
 @media (min-width:860px){
-  .work .part[data-part=Credits]>ul.credits,.work .part[data-part=Credits]>ul.credits.long{display:block;columns:auto;width:min(44em,100%)}
-  .work .credits li,.work .credits.long li{display:grid;grid-template-columns:15em minmax(0,1fr);column-gap:24px;grid-column:auto}
+  .work .part[data-part=Credits]>ul.credits,.work .part[data-part=Credits]>ul.credits.long{display:block;columns:auto;width:100%}
+  .work .credits li,.work .credits.long li{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:24px;grid-column:auto}
+  .work .credits .who{grid-column:2/4}
   .work .credits.long li.brk{break-before:auto}
   .work .credits.long li.brk.gap{margin-top:1.5em}
 }
-@media (min-width:860px) and (max-height:760px){
-  .work .part[data-part=Credits]>ul.credits.long{columns:2;column-gap:24px;width:100%}
-  .work .credits.long li{grid-template-columns:13em minmax(0,1fr)}
-  .work .credits.long li.brk{break-before:column;margin-top:0!important}
+@media (min-width:860px) and (max-height:560px){      /* a phone on its side: what does not fit is turned to, like a page */
+  .work .part[data-part=Credits]{display:flex;flex-direction:column;overflow:hidden}
+  .work .part[data-part=Credits]>ul.credits,.work .part[data-part=Credits]>ul.credits.long{flex:1 1 0;min-height:0;overflow:hidden}
+  .work .credits li:first-child{margin-top:0!important}
 }
+/* a work's dates hang from the same line, and where they are is read at the size of everything read */
+@media (min-width:860px){.work .rows span+span{font-size:var(--t-body);line-height:1.5;letter-spacing:-.012em}}
 /* what scrolls inside a page stops where it ends */
 .index,.part,.part *{overscroll-behavior:none}
 @media (min-width:860px){.work .part[data-part=Photographs]{gap:0}.work .photos+.pager{margin-top:-2px}}
