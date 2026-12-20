@@ -143,11 +143,10 @@
       pager.hidden = false;
       pages = [];
       const many = narrow.matches && +list.dataset.narrow || fixed;
-      if (many) for (let i = 0; i < items.length; i += many) pages.push(items.slice(i, i + many));
-      else for (let i = 0; i < items.length;) {
+      for (let i = 0; i < items.length;) {
         list.replaceChildren();
         const page = [];
-        while (i < items.length) {
+        while (i < items.length && !(many && page.length >= many)) {      // never more than asked for, and never more than fit
           list.append(items[i]);
           if (page.length && list.scrollHeight > list.clientHeight + 1) { items[i].remove(); break; }
           page.push(items[i++]);

@@ -563,7 +563,7 @@ html,body{overscroll-behavior:none}   /* no rubber-band, and no Back swipe, unde
    so nothing moves from one work to the next. */
 @media (min-width:860px){
   body{--a:96px;--gap:32px;--band:clamp(132px,calc(312px - 12vw),216px)}
-  body>.index{padding-top:36px}      /* its first line is level with the chapters under a title; home.html has the same height, and the two must never differ */
+  body>.index{padding-top:43px;gap:16px}      /* its first line is level with the chapters under a title; home.html has the same height, and the two must never differ */
   .pause{top:auto;right:auto;left:var(--edge);bottom:var(--edge);line-height:19px}
 
   .room h2{grid-column:1/-1;grid-row:1;justify-self:start;max-width:none;line-height:44px;margin:-11px 0 0}
@@ -633,7 +633,7 @@ html,body{overscroll-behavior:none}   /* no rubber-band, and no Back swipe, unde
   .work .part[data-part="The work"]>.say{font-size:18px}
   .life .lead,.life .training{font-size:18px}
 }
-@media (min-width:860px) and (max-height:500px){body>.index{padding-top:40px}}
+@media (min-width:860px) and (max-height:500px){body>.index{padding-top:40px;gap:10px}}
 
 /* on a phone the two paragraphs of the life weigh the same too */
 @media (max-width:859px){
@@ -651,9 +651,7 @@ html,body{overscroll-behavior:none}   /* no rubber-band, and no Back swipe, unde
 .pause{transition:opacity .35s ease,visibility .35s}
 .pause[hidden]{display:block;opacity:0;visibility:hidden}
 
-/* ---------- one reading line. The words that are read, not looked at (the artist's life and honours, TRIBE's purpose,
-   practice and people), all start on the same line: the golden section
-   of the window (0.382 of its height), so they sit nearer the middle than the top, the same place on every page. */
+/* ---------- one line for everything: pictures, credits, dates, the artist's life and honours, TRIBE's words, all hang from --a */
 .honours-col{--hc:6.5em;text-align:left;display:block;width:max-content;max-width:100%}
 .honours-col h3{font:inherit;opacity:.58;margin:0}
 .faculty ul{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,var(--hc))}
@@ -665,14 +663,12 @@ html,body{overscroll-behavior:none}   /* no rubber-band, and no Back swipe, unde
 .stage .part>.life{container-type:inline-size}
 @media (max-width:859px){.life p+p{margin-top:1.1em}}
 @media (min-width:860px){
-  body{--read:max(0px,calc(38.2dvh - var(--edge) - var(--a)))}
-  .room.stage#tribe .part,.room.stage#artist .part:not([data-part=Portrait]){padding-top:var(--read)}
+  .room.stage#tribe .part,.room.stage#artist .part:not([data-part=Portrait]){padding-top:0}
   .reach .big{font-size:clamp(21px,1.75vw,28px)}
 }
 
 /* the second pass: dates on the line; TRIBE a pinch higher; the life set a line at a time; contact composed */
 @media (min-width:860px){
-  .room.stage#tribe .part{padding-top:max(0px,calc(var(--read) - 3dvh))}
   /* the life: two equal columns, one size, every line its own */
   .stage .part>.life{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:clamp(40px,5vw,96px);align-items:start;width:100%;max-width:none}
   .life p{margin:0}
@@ -784,7 +780,7 @@ img[data-wait]{opacity:0}
   .faculty ul{display:block}
   .honours-col .honours{grid-template-columns:3.5em max-content;max-width:none;width:max-content}
   .honours-col dd{white-space:nowrap;max-width:none}
-  body[data-artist=signal][data-edge=straight] .scap{top:calc(38.2dvh - .4em);font-size:var(--t-head);line-height:1.32}
+  body[data-artist=signal][data-edge=straight] .scap{top:calc(var(--edge) + var(--a) - .08em);font-size:var(--t-head);line-height:1.32}
 }
 
 /* one place for a work's picture. The picture it opens with, every photograph and the film all stand in the middle of the same box,
@@ -848,3 +844,18 @@ body .room.work .plate .credit,body .room.work .part figcaption.small{font-size:
 }
 /* turning pages: two words. The numbers are only read out */
 .pager>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* the measure of the top of every page: lines of 32, and a line and a half (48) between groups. The name and the title stand on one
+   baseline, the first work and the chapters on the next; home.html keeps the same numbers */
+@media (min-width:860px) and (min-height:501px){
+  .room h2,body[data-artist=signal] #artist h2{margin-top:calc(-11px - var(--b) * .49)}
+  .room>.parts,.room.stage>.parts,.work>.parts{margin-top:calc(10px + var(--b) * .49);margin-bottom:calc(var(--a) - 75px)}
+}
+/* the archive hangs from the same line, and turns a page sooner when the window is small */
+.stage .part>.stories.stories{justify-content:flex-start}
+@media (max-width:859px),(max-height:500px){body #press .stories a{font-size:var(--t-lede)!important}}
+/* a small laptop: the life's lines break where they must, and TRIBE's words keep clear of the dancers */
+@media (min-width:860px) and (max-width:1240px){
+  .life .ln{display:inline;white-space:normal}
+  #tribe .sheet,#tribe .sheet.tribe-practice,#tribe .sheet.tribe-people,#tribe .sheet:not(.tribe-practice):not(.tribe-people){width:min(26em,100%)}
+}
