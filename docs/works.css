@@ -563,7 +563,7 @@ html,body{overscroll-behavior:none}   /* no rubber-band, and no Back swipe, unde
    so nothing moves from one work to the next. */
 @media (min-width:860px){
   body{--a:96px;--gap:32px;--band:clamp(132px,calc(312px - 12vw),216px)}
-  body>.index{padding-top:calc(var(--a) - 10px)}
+  body>.index{padding-top:72px}      /* the height it has on the home page: the two must never differ */
   .pause{top:auto;right:auto;left:var(--edge);bottom:var(--edge);line-height:19px}
 
   .room h2{grid-column:1/-1;grid-row:1;justify-self:start;max-width:none;line-height:44px;margin:-11px 0 0}
