@@ -563,7 +563,7 @@ html,body{overscroll-behavior:none}   /* no rubber-band, and no Back swipe, unde
    so nothing moves from one work to the next. */
 @media (min-width:860px){
   body{--a:96px;--gap:32px;--band:clamp(132px,calc(312px - 12vw),216px)}
-  body>.index{padding-top:72px}      /* the height it has on the home page: the two must never differ */
+  body>.index{padding-top:36px}      /* its first line is level with the chapters under a title; home.html has the same height, and the two must never differ */
   .pause{top:auto;right:auto;left:var(--edge);bottom:var(--edge);line-height:19px}
 
   .room h2{grid-column:1/-1;grid-row:1;justify-self:start;max-width:none;line-height:44px;margin:-11px 0 0}
@@ -824,3 +824,25 @@ img[data-wait]{opacity:0}
   .work .photos figcaption,.work .part>figure figcaption{opacity:.58}
   .work .photos img,.work .part>figure video,.work .part>figure .screen{width:calc(100% + var(--edge) * 2);max-width:none;margin-inline:calc(var(--edge) * -1)}
 }
+
+/* a credit is small and starts where its picture starts, as in print */
+body .room.work .plate .credit,body .room.work .part figcaption.small{font-size:11px!important;line-height:16px!important;letter-spacing:0!important;text-align:left}
+@media (min-width:860px){
+  body .room.work .plate .credit,body .room.work .part figcaption.small{font-size:12px!important;margin-top:8px;white-space:nowrap}
+  .work .plate .credit{right:auto;left:max(0px,(100cqw - 100cqh * var(--r,1.7778)) / 2)}
+  .work .photos li{justify-content:center}
+  .work .photos figure{flex:0 1 auto;max-width:100%}
+  .work .photos img{width:auto;max-width:100%}
+  .work .photos figcaption{width:0;min-width:100%}
+  .work .part>figure{width:min(100%,var(--pic) * 16 / 9);margin-inline:auto}
+  .work .part>figure:has(.screen.old){width:min(100%,var(--pic) * 4 / 3)}
+  .work .part>figure video,.work .part>figure .screen,.work .part>figure .screen.old{width:100%}
+}
+@media (max-width:859px){      /* directly under the picture, whatever its shape */
+  .work .photos img{flex:0 1 auto;height:auto}
+  .work .photos figure{gap:10px}
+  .work .plate:not(.crop){justify-content:center;gap:10px}
+  .work .plate:not(.crop) img{flex:0 1 auto;height:auto}
+}
+/* turning pages: two words. The numbers are only read out */
+.pager>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
