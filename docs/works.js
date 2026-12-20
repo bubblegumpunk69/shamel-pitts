@@ -98,11 +98,6 @@
     Promise.all(going.map(a => a.finished)).then(() => frames(arrive), () => frames(arrive));
     setTimeout(arrive, 700);                                                  // a window that is not drawing still turns
   };
-  // the last page has nothing after it: it gives a little, and returns
-  const give = (axis, way) => {
-    if (calm() || turning) return;
-    for (const e of sheet(axis).filter(free)) e.animate([{ translate: '0px 0px' }, { translate: drift(axis, -way * 16), offset: .32 }, { translate: '0px 0px' }], { duration: 620, easing: 'ease-in-out' });
-  };
 
   // ---------- words that change colour where the body passes through them
   const knocks = new Map();
@@ -346,6 +341,16 @@
       (drag.axis === 'y' ? upward : sideways)(far < 0 ? 1 : -1);
     }
   };
+  // wherever the finger starts (the screen's edges too), a pull down never drags or reloads the page
+  let from = null;
+  addEventListener('touchstart', e => { from = e.touches.length === 1 ? { x: e.touches[0].clientX, y: e.touches[0].clientY, target: e.target, down: null } : null; }, { passive: true });
+  addEventListener('touchmove', e => {
+    if (!from || e.touches.length > 1 || window.visualViewport?.scale > 1.01) return;
+    const dx = e.touches[0].clientX - from.x, dy = e.touches[0].clientY - from.y;
+    if (!dx && !dy) return;
+    from.down ??= Math.abs(dy) >= Math.abs(dx);
+    if (from.down && e.cancelable && !from.target.closest?.('input') && !scrolls(from.target, true, dy)) e.preventDefault();
+  }, { passive: false });
   addEventListener('touchmove', e => {
     if (idle && e.touches.length === 1 && e.cancelable) {                      // the list of pages itself is not pulled either
       const dx = e.touches[0].clientX - idle.x, dy = e.touches[0].clientY - idle.y;
@@ -391,7 +396,7 @@
     if (most < 22 || most < Math.min(across, along) * 1.15) return;
     const axis = along > across ? 'y' : 'x', step = sum[axis === 'y' ? 1 : 0] > 0 ? 1 : -1;
     held = true; fired = e.timeStamp; low = size; way = step; against = 0;
-    if (!(axis === 'y' ? upward : sideways)(step)) give(axis, step);
+    (axis === 'y' ? upward : sideways)(step);                                    // past the last page nothing happens: the page never moves
   }, { passive: false });
 
   // ---------- the figures, dancing in whichever room is open

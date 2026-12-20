@@ -788,3 +788,39 @@ img[data-wait]{opacity:0}
   .honours-col dd{white-space:nowrap;max-width:none}
   body[data-artist=signal][data-edge=straight] .scap{top:calc(38.2dvh - .4em);font-size:var(--t-head);line-height:1.32}
 }
+
+/* one place for a work's picture. The picture it opens with, every photograph and the film all stand in the middle of the same box,
+   at the same height, with the credit on the same line at the right; turning from one to the next, only the picture changes. */
+.photos img{object-position:50% 0}
+@media (min-width:860px){
+  .work{--pic:calc(var(--box) - var(--b) * 1.6)}
+  .work .photos[data-flow]{height:calc(var(--box) + var(--gap))}
+  .work .photos figure,.work .part>figure{gap:0}
+  .work .photos img{height:var(--pic)}
+  .work .part>figure video,.work .part>figure .screen{width:min(100%,var(--pic) * 16 / 9);margin-inline:auto}
+  .work .part>figure .screen.old{width:min(100%,var(--pic) * 4 / 3)}
+  .work .photos figcaption,.work .part>figure figcaption{margin-top:.35em;text-align:right;opacity:.58;align-self:stretch;max-width:none}
+  .work .photos+.pager{margin-top:0;padding-top:0}
+}
+
+/* credits: the same list for every work, in the same order and on the same two edges (role, then name) */
+@media (min-width:860px){
+  .work .part[data-part=Credits]>ul.credits,.work .part[data-part=Credits]>ul.credits.long{display:block;columns:auto;width:min(44em,100%)}
+  .work .credits li,.work .credits.long li{display:grid;grid-template-columns:15em minmax(0,1fr);column-gap:24px;grid-column:auto}
+  .work .credits.long li.brk{break-before:auto}
+  .work .credits.long li.brk.gap{margin-top:1.5em}
+}
+@media (min-width:860px) and (max-height:760px){
+  .work .part[data-part=Credits]>ul.credits.long{columns:2;column-gap:24px;width:100%}
+  .work .credits.long li{grid-template-columns:13em minmax(0,1fr)}
+  .work .credits.long li.brk{break-before:column;margin-top:0!important}
+}
+/* what scrolls inside a page stops where it ends */
+.index,.part,.part *{overscroll-behavior:none}
+@media (min-width:860px){.work .part[data-part=Photographs]{gap:0}.work .photos+.pager{margin-top:-2px}}
+/* on a phone every picture runs from edge to edge, as the opening one does */
+@media (max-width:859px){
+  .work .part[data-part=Photographs],.work .part[data-part=Film]{overflow:visible}
+  .work .photos figcaption,.work .part>figure figcaption{opacity:.58}
+  .work .photos img,.work .part>figure video,.work .part>figure .screen{width:calc(100% + var(--edge) * 2);max-width:none;margin-inline:calc(var(--edge) * -1)}
+}
